@@ -80,6 +80,18 @@ class TestBookinfo < Minitest::Test
     end
   end
 
+  def test_each_failure_has_its_own_error
+    errors = {
+      400 => Bookinfo::InvalidParameterError, 404 => Bookinfo::NotFoundError,
+      429 => Bookinfo::RateLimitError, 503 => Bookinfo::UnavailableError, 500 => Bookinfo::Error
+    }
+    errors.each do |status, expected|
+      error = assert_raises(Bookinfo::Error) { serve([status, "<html>"], retries: 0).languages }
+
+      assert_instance_of expected, error
+    end
+  end
+
   def test_temporary_failures_are_retried
     client = serve([503, ""], [429, ""], [200, {languages: []}])
 
@@ -98,7 +110,7 @@ class TestBookinfo < Minitest::Test
   def test_unreachable_servers_raise_a_network_error
     client = Bookinfo::Client.new(base_url: "http://127.0.0.1:1", retries: 0)
 
-    error = assert_raises(Bookinfo::Error) { client.languages }
+    error = assert_raises(Bookinfo::NetworkError) { client.languages }
     assert_equal [0, "network_error"], [error.status, error.code]
   end
 

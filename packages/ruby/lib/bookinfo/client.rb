@@ -8,14 +8,17 @@ module Bookinfo
   class Client
     BASE_URL = "https://shlf.bid"
     HEADERS = {"User-Agent" => "bookinfo-ruby/#{VERSION}"}.freeze
-    TEMPORARY = [0, 429, 502, 503, 504].freeze
+    ERRORS = {
+      400 => InvalidParameterError, 404 => NotFoundError, 429 => RateLimitError,
+      502 => UnavailableError, 503 => UnavailableError, 504 => UnavailableError
+    }.freeze
     MAX_RETRY_DELAY = 30
     MAX_REDIRECTS = 3
     NETWORK_ERRORS = [
       SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError,
       Net::ProtocolError, Net::HTTPBadResponse, Zlib::Error
     ].freeze
-    private_constant :HEADERS, :TEMPORARY, :MAX_RETRY_DELAY, :MAX_REDIRECTS, :NETWORK_ERRORS
+    private_constant :HEADERS, :ERRORS, :MAX_RETRY_DELAY, :MAX_REDIRECTS, :NETWORK_ERRORS
 
     def initialize(base_url: BASE_URL, timeout: 10, retries: 2)
       @base_url = base_url.chomp("/")
@@ -103,8 +106,8 @@ module Bookinfo
       attempt = 0
       begin
         request(uri)
-      rescue Error => error
-        raise if attempt >= @retries || !TEMPORARY.include?(error.status)
+      rescue RateLimitError, UnavailableError, NetworkError => error
+        raise if attempt >= @retries
         sleep((error.retry_after || 2**attempt).clamp(0, MAX_RETRY_DELAY))
         attempt += 1
         retry
@@ -128,15 +131,17 @@ module Bookinfo
       else raise failure(response)
       end
     rescue *NETWORK_ERRORS => error
-      raise Error.new(0, "network_error", error.message)
+      raise NetworkError.new(0, "network_error", error.message)
     end
 
     def failure(response)
+      status = response.code.to_i
+      kind = ERRORS.fetch(status, Error)
       retry_after = Integer(response["Retry-After"], exception: false)
       code, message = JSON.parse(response.body).fetch("error").values_at("code", "message")
-      Error.new(response.code.to_i, code, message, retry_after:)
+      kind.new(status, code, message, retry_after:)
     rescue JSON::ParserError, KeyError, TypeError, NoMethodError
-      Error.new(response.code.to_i, "http_error", response.message, retry_after:)
+      kind.new(status, "http_error", response.message, retry_after:)
     end
   end
 end

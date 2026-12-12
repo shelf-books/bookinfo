@@ -54,15 +54,27 @@ objects. Unknown values are `nil`, unknown lists are empty.
 
 ```ruby
 begin
-  Bookinfo.isbn("0000000000")
-rescue Bookinfo::Error => error
-  error.status # => 404, or 0 when the server could not be reached
-  error.code # => "not_found"
+  book = Bookinfo.isbn("0000000000")
+rescue Bookinfo::NotFoundError
+  puts "No such book"
+rescue Bookinfo::NetworkError
+  puts "You seem to be offline"
 end
 ```
 
-Rate limits, outages and network failures are retried first. Create your own client to
-change that:
+| Error | Raised when |
+| --- | --- |
+| `NotFoundError` | The book, author, series or ISBN is unknown |
+| `InvalidParameterError` | An option or ISBN is not valid, the message says which |
+| `RateLimitError` | Too many requests, see `error.retry_after` |
+| `UnavailableError` | The server is down or starting |
+| `NetworkError` | The server could not be reached |
+
+All of them are a `Bookinfo::Error`, which also covers anything unexpected. Each has a
+`message`, the HTTP `status` and the API's `code`.
+
+The last three are retried with growing pauses before they are raised. Create your own
+client to change that:
 
 ```ruby
 books = Bookinfo::Client.new(timeout: 30, retries: 5)

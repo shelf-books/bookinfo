@@ -1,6 +1,5 @@
 module Bookinfo
-  # Raised for every failed request. The status is 0 when the server could not
-  # be reached.
+  # Raised for every failed request, mostly as one of the errors below.
   class Error < StandardError
     attr_reader :status, :code, :retry_after
 
@@ -11,4 +10,14 @@ module Bookinfo
       @retry_after = retry_after
     end
   end
+
+  class NotFoundError < Error; end
+
+  class InvalidParameterError < Error; end
+
+  class RateLimitError < Error; end
+
+  class UnavailableError < Error; end
+
+  class NetworkError < Error; end
 end
