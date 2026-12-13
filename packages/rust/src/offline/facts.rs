@@ -116,12 +116,18 @@ static NOTHING: About = About {
 impl Facts {
     pub fn read(path: &Path) -> io::Result<Facts> {
         let mut facts = Facts::default();
-        for line in io::BufReader::new(File::open(path)?).split(b'\n') {
+        facts.extend(io::BufReader::new(File::open(path)?))?;
+        Ok(facts)
+    }
+
+    /// Adds the facts of JSON lines. Broken and unknown ones are left out.
+    pub fn extend(&mut self, lines: impl BufRead) -> io::Result<()> {
+        for line in lines.split(b'\n') {
             if let Ok(line) = serde_json::from_slice(&line?) {
-                facts.add(line);
+                self.add(line);
             }
         }
-        Ok(facts)
+        Ok(())
     }
 
     fn add(&mut self, line: Line) -> Option<()> {
@@ -353,6 +359,19 @@ mod tests {
             facts.add(serde_json::from_str(line).unwrap());
         }
         facts
+    }
+
+    #[test]
+    fn further_facts_add_to_those_read() {
+        let pages =
+            r#"{"kind":"work","id":"5","field":"page_count","value":"90","year":null}"#;
+        let mut facts = facts(&[pages]);
+        let more = r#"{"kind":"work","id":"5","field":"main_character","value":"Mira","year":null}"#;
+        facts
+            .extend(format!("{more}\nbroken\n{more}\n").as_bytes())
+            .unwrap();
+        assert_eq!(facts.work(5).value("page_count"), Some("90"));
+        assert_eq!(facts.work(5).values("main_character"), ["Mira"]);
     }
 
     #[test]

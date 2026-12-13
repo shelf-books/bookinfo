@@ -319,7 +319,9 @@ impl<'a> Query<'a> {
             scored.retain(|found| found.is_named || !found.is_companion);
         }
 
-        scored.sort_unstable_by_key(|found| (found.group, found.language));
+        scored.sort_unstable_by_key(|found| {
+            (found.group, found.is_foreign, found.language)
+        });
         let books = scored.chunk_by(|one, other| one.group == other.group);
         let hits = books.map(|editions| Hit {
             edition: editions[0].edition,
@@ -346,6 +348,8 @@ struct Scored {
     is_companion: bool,
     /// Whether the query has all words of the title, or of a companion's whole title.
     is_named: bool,
+    /// Whether words were only found in titles the edition does not have itself.
+    is_foreign: bool,
 }
 
 impl Scored {
@@ -399,6 +403,7 @@ impl<'a> Scorer<'a> {
             score,
             is_companion,
             is_named: self.names(title.iter().chain(subtitle)),
+            is_foreign: self.is_foreign(),
         })
     }
 
@@ -462,13 +467,7 @@ impl<'a> Scorer<'a> {
             }
         }
 
-        let titles = [
-            &card.title,
-            &card.subtitle,
-            &card.alternate,
-            &card.series,
-            &card.foreign,
-        ];
+        let titles = [&card.title, &card.subtitle, &card.alternate, &card.series];
         let in_titles = |term: &&u32| titles.iter().any(|title| title.contains(term));
         let titled = query.iter().filter(in_titles).count();
         let credited = query
@@ -498,6 +497,12 @@ impl<'a> Scorer<'a> {
                 .volumes(series)
                 .first()
                 .is_some_and(|[_, group]| *group == edition.group)
+    }
+
+    fn is_foreign(&self) -> bool {
+        let found = self.matches.iter().filter_map(|found| found.term);
+        let is_own = |term| self.card.own().any(|own| *own == term);
+        !found.into_iter().all(is_own)
     }
 
     /// Whether all words of a title, articles aside, are in the query.

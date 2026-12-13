@@ -120,6 +120,15 @@ impl CardWords {
         titles.chain(&self.authors).chain(&self.foreign)
     }
 
+    pub(super) fn own(&self) -> impl Iterator<Item = &u32> {
+        let titles = self
+            .title
+            .iter()
+            .chain(&self.subtitle)
+            .chain(&self.alternate);
+        titles.chain(&self.series).chain(&self.authors)
+    }
+
     fn clear(&mut self) {
         self.title.clear();
         self.alternate.clear();
