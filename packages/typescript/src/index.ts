@@ -56,7 +56,7 @@ export interface CatalogueOptions extends PageOptions, Filters {
   sort?: Sort | undefined;
 }
 
-export interface AuthorWorksOptions extends LanguageOptions, PageOptions {
+export interface AuthorWorksOptions extends LanguageOptions, PageOptions, Filters {
   sort?: Sort | undefined;
 }
 

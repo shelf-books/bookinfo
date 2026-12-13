@@ -128,7 +128,8 @@ func (c *Client) Author(ctx context.Context, id int, options *Options) (Author, 
 	return get[Author](ctx, c, fmt.Sprintf("/authors/%d", id), options.query())
 }
 
-// AuthorWorks returns the books of an author. It uses Language, Sort, Limit and Page.
+// AuthorWorks returns the books of an author. It uses Sort and the same options as
+// [Client.Search].
 func (c *Client) AuthorWorks(ctx context.Context, id int, options *Options) ([]Book, error) {
 	return list[Book](ctx, c, fmt.Sprintf("/authors/%d/works", id), options.query())
 }

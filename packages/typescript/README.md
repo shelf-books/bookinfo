@@ -46,8 +46,8 @@ await bookinfo.searchSeries('discworld', { language: 'en' });
 await bookinfo.series(82563); // its works in reading order
 ```
 
-`search`, `catalogue` and `random` take the filters `author` (id), `tag` (slug from
-`tags()`), `yearFrom`, `yearTo` and `cover`. `search`, `catalogue` and `authorWorks` return
+`search`, `catalogue`, `authorWorks` and `random` take the filters `author` (id), `tag`
+(slug from `tags()`), `yearFrom`, `yearTo` and `cover`. `search`, `catalogue` and `authorWorks` return
 up to 250 books per `page` with `limit`. Most calls take a `language`. Values the API does
 not know are missing.
 

@@ -58,7 +58,7 @@ module Bookinfo
 
     def author(id, language: nil) = Author.from(get("/authors/#{id}", language:))
 
-    # Sort by :popular, :year, :newest, :title or :rating.
+    # Takes the filters of search. Sort by :popular, :year, :newest, :title or :rating.
     def author_works(id, **options) = books("/authors/#{id}/works", **options)
 
     def search_series(query, **options) = list(SeriesHit, "/series", q: query, **options)

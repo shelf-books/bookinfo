@@ -173,7 +173,7 @@ impl Client {
         self.get(&format!("authors/{id}"), &[], options)
     }
 
-    /// The books of an author. Uses `language`, `sort`, `limit` and `page`.
+    /// The books of an author. Uses every option.
     pub fn author_works(&self, id: u32, options: Options<'_>) -> Result<Vec<Book>> {
         self.list(&format!("authors/{id}/works"), &[], options)
     }

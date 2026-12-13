@@ -45,8 +45,8 @@ series = Bookinfo.search_series("discworld", language: "en").first
 Bookinfo.series(series.id).works.each { |volume| puts volume.title }
 ```
 
-`search`, `catalogue` and `random` take the filters `author` (id), `tag` (slug from
-`tags`), `year_from`, `year_to` and `cover`. `search`, `catalogue` and `author_works` return
+`search`, `catalogue`, `author_works` and `random` take the filters `author` (id), `tag`
+(slug from `tags`), `year_from`, `year_to` and `cover`. `search`, `catalogue` and `author_works` return
 up to 250 books per `page` with `limit`. Most calls take a `language`. Results are `Data`
 objects. Unknown values are `nil`, unknown lists are empty.
 

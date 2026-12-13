@@ -14,7 +14,7 @@ def details() -> int:
     client.similar(work.id, limit=3)
     client.recommend([work.id], language="de")
     client.random(tag="fantasy", cover=True)
-    client.author_works(1, sort="year", limit=5)
+    client.author_works(1, sort="year", tag="fantasy", year_from=1990, limit=5)
     titles = [book.title for book in client.isbns(["9780747532699"]).values()]
     if work.series is not None and work.series.next is not None:
         return work.series.next

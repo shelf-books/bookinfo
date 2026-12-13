@@ -107,7 +107,7 @@ class LimitOptions(InLanguage, Limit):
     pass
 
 
-class AuthorWorksOptions(InLanguage, Paging, total=False):
+class AuthorWorksOptions(InLanguage, Filters, Paging, total=False):
     sort: Sort | None
 
 
