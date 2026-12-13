@@ -5,8 +5,9 @@ use super::{
 };
 use crate::{Error, Result};
 use std::{
-    collections::{HashMap, HashSet},
-    fs, io,
+    cmp::Reverse,
+    collections::{BinaryHeap, HashMap, HashSet},
+    fs, io, iter,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -214,10 +215,10 @@ impl Library {
                 let similarity = shared / (own_norm * other.norm).max(f32::EPSILON);
                 let score =
                     SIMILARITY * similarity + (1.0 - SIMILARITY) * other.popularity;
-                (similarity >= MIN_SIMILARITY).then_some((score, other.edition))
+                (similarity >= MIN_SIMILARITY)
+                    .then_some((score.to_bits(), Reverse(other.edition)))
             });
-        let mut scored: Vec<(f32, u32)> = scored.collect();
-        scored.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        let mut scored: BinaryHeap<(u32, Reverse<u32>)> = scored.collect();
 
         let mut authors: HashSet<u32> = self
             .authors(&card)
@@ -225,7 +226,8 @@ impl Library {
             .map(|(author, _)| author)
             .collect();
         let mut titles = HashSet::from([card.title.to_lowercase()]);
-        let fresh = scored.into_iter().map(|(_, other)| other).filter(|&other| {
+        let best = iter::from_fn(|| scored.pop()).map(|(_, Reverse(other))| other);
+        let fresh = best.filter(|&other| {
             let (edition, card) = self.card(other);
             let author = card.credits.first();
             let author =
@@ -251,17 +253,12 @@ impl Library {
             .collect();
         let mut scores: HashMap<u32, (f64, u32)> = HashMap::new();
         for &seed in seeds {
-            let similar = self.similar_editions(seed, &groups, 3 * limit);
+            let similar = self.similar_editions(seed, &groups, limit.saturating_mul(3));
             for (rank, other) in similar.into_iter().enumerate() {
                 let group = self.books.edition(other).group;
-                let is_held = wanted
-                    .is_some_and(|language| self.books.member(group, language).is_some());
-                let shown = if is_held {
-                    self.books.shown(group, wanted)
-                } else {
-                    other
-                };
-                let entry = scores.entry(group).or_insert((0.0, shown));
+                let shown =
+                    wanted.and_then(|language| self.books.member(group, language));
+                let entry = scores.entry(group).or_insert((0.0, shown.unwrap_or(other)));
                 entry.0 += 1.0 / (RANK_DAMPING + rank as f64);
             }
         }

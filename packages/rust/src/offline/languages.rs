@@ -38,16 +38,18 @@ const NAMES: [(&str, &str, &str); 37] = [
     ("bn", "Bengali", "বাংলা"),
 ];
 
+/// The English and the own name of a language.
+fn names(code: &str) -> (&'static str, &'static str) {
+    let found = NAMES.iter().find(|(known, _, _)| *known == code);
+    found.map_or(("Other", "Other"), |&(_, english, native)| {
+        (english, native)
+    })
+}
+
 pub fn english_name(code: &str) -> &'static str {
-    NAMES
-        .iter()
-        .find(|(known, _, _)| *known == code)
-        .map_or("Other", |found| found.1)
+    names(code).0
 }
 
 pub fn native_name(code: &str) -> &'static str {
-    NAMES
-        .iter()
-        .find(|(known, _, _)| *known == code)
-        .map_or("Other", |found| found.2)
+    names(code).1
 }

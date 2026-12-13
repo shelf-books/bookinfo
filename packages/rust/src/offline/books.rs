@@ -292,7 +292,8 @@ impl Records {
     fn read(&self, index: u32) -> Option<Vec<u8>> {
         let compressed = self.records.get(index);
         let size = get_frame_content_size(compressed).ok().flatten()?;
-        let mut record = Vec::with_capacity(size as usize);
+        let mut record = Vec::new();
+        record.try_reserve_exact(size as usize).expect("valid size");
         DECOMPRESSOR.with_borrow_mut(|context| {
             let done =
                 context.decompress_using_ddict(&mut record, compressed, &self.dictionary);
@@ -606,7 +607,8 @@ impl Books {
         }
     }
 
-    /// Editions with exactly this title, articles aside, the most popular first.
+    /// Editions with exactly this title, articles aside, the most popular first. Titles are
+    /// compared by hash, so there can be a rare stranger among them.
     pub fn titled(&self, title: &[&str]) -> impl Iterator<Item = u32> {
         let title = match title {
             [first, rest @ ..] if !rest.is_empty() && ARTICLES.contains(first) => rest,
@@ -654,7 +656,8 @@ impl Books {
         let credits = hashed(&self.credit_hashes, hash(&name.join(" ")));
         let credits = credits.filter(|&credit| words(self.credit_name(credit)) == name);
         let authors = credits.map(|credit| self.credit_author(credit));
-        authors.min_by_key(|&author| self.members(self.author_works(author)[0])[0])
+        authors
+            .min_by_key(|&author| self.members(self.author_works(author)[0]).iter().min())
     }
 
     pub fn author(&self, index: u32) -> &Author {

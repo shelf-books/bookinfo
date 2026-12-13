@@ -28,8 +28,16 @@ impl<'a> Cursor<'a> {
         value
     }
 
+    /// How many items follow. Each takes at least a byte, so a damaged count cannot ask
+    /// for more memory than there is.
+    fn count(&mut self) -> usize {
+        let count = self.number() as usize;
+        assert!(count <= self.0.len(), "more items than bytes");
+        count
+    }
+
     pub fn numbers_into(&mut self, numbers: &mut Vec<u32>) {
-        let count = self.number();
+        let count = self.count();
         numbers.extend((0..count).map(|_| self.number()));
     }
 
@@ -55,13 +63,24 @@ impl<'a> Cursor<'a> {
     }
 
     pub fn texts(&mut self) -> Vec<String> {
-        let count = self.number();
+        let count = self.count();
         (0..count).map(|_| self.text().to_string()).collect()
     }
 
     pub fn pairs(&mut self) -> Vec<(String, String)> {
-        let count = self.number();
+        let count = self.count();
         let pair = |_| (self.text().to_string(), self.text().to_string());
         (0..count).map(pair).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[should_panic(expected = "more items than bytes")]
+    fn damaged_counts_do_not_reserve_memory() {
+        Cursor(&[0xff, 0xff, 0xff, 0xff, 0x0f, 1]).pairs();
     }
 }

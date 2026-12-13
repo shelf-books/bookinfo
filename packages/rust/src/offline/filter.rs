@@ -16,6 +16,8 @@ const LAST_YEAR: u16 = COVERED - 1;
 pub struct Filter {
     pub language: Option<u8>,
     author: Option<Option<u32>>,
+    /// The books of that author, sorted.
+    author_groups: Vec<u32>,
     /// The number of the tag in each language.
     tags: Option<Vec<Option<u8>>>,
     years: RangeInclusive<u16>,
@@ -38,21 +40,32 @@ impl Filter {
             (from, to) => year(from.unwrap_or(0).max(1))..=to.map_or(LAST_YEAR, year),
         };
         let tag = options.tag.filter(|tag| !tag.is_empty());
+        let author = options.author.map(|id| books.author_of_number(id));
+        let groups = author.flatten().map(|author| books.author_works(author));
+        let mut author_groups = groups.unwrap_or_default().to_vec();
+        author_groups.sort_unstable();
         Ok(Filter {
             language: wanted_language(books, options)?,
-            author: options.author.map(|id| books.author_of_number(id)),
+            author,
+            author_groups,
             tags: tag.map(tag_numbers),
             years,
             cover: options.cover,
         })
     }
 
-    /// The bits of a year in [`Books::years`] that matter and what they have to be.
-    fn cover_bits(&self) -> (u16, u16) {
-        match self.cover {
+    /// Whether a value of [`Books::years`], a year with a mark for a cover, is allowed.
+    /// Has no branches, so that the compiler can check many at once.
+    fn year_check(&self) -> impl Fn(u16) -> bool {
+        let (mask, wanted) = match self.cover {
             None => (0, 0),
             Some(false) => (COVERED, 0),
             Some(true) => (COVERED, COVERED),
+        };
+        let (from, to) = (*self.years.start(), *self.years.end());
+        move |marked| {
+            let year = marked & !COVERED;
+            (marked & mask == wanted) & (from <= year) & (year <= to)
         }
     }
 
@@ -69,7 +82,7 @@ impl Filter {
                 .is_none_or(|wanted| edition.has_cover() == wanted)
             && self.years.contains(&edition.year)
             && tag != Some(None)
-            && self.author != Some(None);
+            && self.author.is_none_or(|_| self.is_by_author(edition));
         let (tag, author) = (tag.flatten(), self.author.flatten());
         if !is_possible || tag.is_none() && author.is_none() {
             return is_possible;
@@ -82,19 +95,19 @@ impl Filter {
         author.is_none_or(has_author) && tag.is_none_or(|tag| card.tags.contains(&tag))
     }
 
+    fn is_by_author(&self, edition: &Edition) -> bool {
+        self.author_groups.binary_search(&edition.group).is_ok()
+    }
+
     /// The editions allowed among the first `depth` of a language, most read first.
     fn listed<'a>(
-        &self,
+        &'a self,
         books: &'a Books,
         language: u8,
         depth: usize,
     ) -> Box<dyn Iterator<Item = u32> + 'a> {
         let (listed, years) = (books.listed(language), books.years(language));
-        let (mask, wanted) = self.cover_bits();
-        let allowed = self.years.clone();
-        let is_accepted = move |year: u16| {
-            year & mask == wanted && allowed.contains(&(year & !COVERED))
-        };
+        let is_accepted = self.year_check();
         let Some(tags) = &self.tags else {
             let all = listed.iter().zip(years).take(depth);
             let all = all.filter(move |&(_, &year)| is_accepted(year));
@@ -129,13 +142,7 @@ impl Filter {
         if self.cover.is_none() && self.years == (0..=LAST_YEAR) {
             return tagged.map_or(years.len(), <[u32]>::len);
         }
-        let (mask, wanted) = self.cover_bits();
-        let (from, to) = (*self.years.start(), *self.years.end());
-        let is_accepted = |marked: u16| {
-            let year = marked & !COVERED;
-            (marked & mask == wanted) & (from <= year) & (year <= to)
-        };
-        // Small sums without branches let the compiler compare many years at once.
+        let is_accepted = self.year_check();
         let count = |years: &[u16]| {
             let accepted = years.iter().map(|&year| u16::from(is_accepted(year)));
             usize::from(accepted.sum::<u16>())

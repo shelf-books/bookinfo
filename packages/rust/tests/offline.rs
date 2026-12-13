@@ -1,16 +1,16 @@
 #![cfg(feature = "offline")]
 
-use bookinfo::offline::{Downloader, Library};
+use bookinfo::offline::{Downloader, Library, search::Query, words::hash, words::words};
 use bookinfo::{Error, Options, Sort};
 use flate2::{Compression, write::DeflateEncoder, write::GzEncoder};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
-use std::{env, fs, process, thread};
+use std::{env, fs, panic, process, thread};
 
 const CATALOGUE: &str = "catalogue-2026-11-05";
 const FACTS: &str = r#"
@@ -345,6 +345,228 @@ fn damaged_databases_are_refused() {
             Err(Error::Storage(_))
         ));
     }
+}
+
+/// An edition of the databases the tests write, in the order of popularity.
+struct Edition {
+    group: u32,
+    language: u8,
+    title: String,
+    author: u32,
+}
+
+fn bytes(numbers: &[u32]) -> Vec<u8> {
+    numbers
+        .iter()
+        .flat_map(|number| number.to_le_bytes())
+        .collect()
+}
+
+/// Lists as the sections of their starts and their items.
+fn lists(lists: &[Vec<u32>]) -> [Vec<u8>; 2] {
+    let mut starts = vec![0];
+    for list in lists {
+        starts.push(starts[starts.len() - 1] + list.len() as u32);
+    }
+    [bytes(&starts), bytes(&lists.concat())]
+}
+
+/// Writes a database in English and German. Books have the numbers from 1 as ids, and all
+/// authors the same name.
+fn write_database(directory: &Path, editions: &[Edition], authors: u32) {
+    let numbers = 0..editions.len() as u32;
+    let numbers_of = |accepts: &dyn Fn(&Edition) -> bool| -> Vec<u32> {
+        let accepted = |number: &u32| accepts(&editions[*number as usize]);
+        numbers.clone().filter(accepted).collect()
+    };
+    let title_words = editions.iter().flat_map(|edition| words(&edition.title));
+    let terms: Vec<String> = title_words.collect::<BTreeSet<_>>().into_iter().collect();
+    let term = |word: &String| terms.binary_search(word).unwrap() as u8;
+
+    let (mut rows, mut cards) = (Vec::new(), Vec::new());
+    for edition in editions {
+        let title: Vec<u8> = words(&edition.title).iter().map(term).collect();
+        let count = title.len() as u8;
+        rows.extend([edition.group + 1, edition.group, cards.len() as u32]);
+        rows.extend([0, 0, 0, 0, 0, 0, u32::from(edition.language) << 16, 0]);
+        cards.extend([&[count], title.as_slice(), &[count, 0, 0, 0, 1]].concat());
+        cards.extend([edition.author as u8, 0, edition.title.len() as u8]);
+        cards.extend([edition.title.as_bytes(), &[0, 0]].concat());
+    }
+    let groups = editions.iter().map(|edition| edition.group + 1).max();
+    let groups: Vec<u32> = (0..groups.unwrap()).collect();
+    let members = groups.iter().map(|&group| {
+        let mut members = numbers_of(&|edition| edition.group == group);
+        members.sort_by_key(|&number| editions[number as usize].language);
+        members
+    });
+    let mut works = Vec::new();
+    let mut author_rows = Vec::new();
+    for author in 0..=authors {
+        author_rows.extend([author + 1, author, 0, 0, works.len() as u32, 0, 3, 0]);
+        let own = numbers_of(&|edition| edition.author == author);
+        let own = own.iter().map(|&number| editions[number as usize].group);
+        works.extend(own.collect::<BTreeSet<_>>());
+    }
+
+    let [member_starts, members] = lists(&members.collect::<Vec<_>>());
+    let listed = [0, 1].map(|language| numbers_of(&|found| found.language == language));
+    let [listed_starts, listed] = lists(&listed);
+    let postings = terms
+        .iter()
+        .map(|term| numbers_of(&|edition| words(&edition.title).contains(term)));
+    let [posting_starts, postings] = lists(&postings.collect::<Vec<_>>());
+    let letters = terms.iter().map(|term| vec![0; term.len()]);
+    let [term_starts, _] = lists(&letters.collect::<Vec<_>>());
+    let name = "John Murray";
+    let credit = [&[0, name.len() as u8], name.as_bytes()].concat();
+    let credit_starts: Vec<u32> = (0..=authors)
+        .map(|index| index * credit.len() as u32)
+        .collect();
+    let ids: Vec<u32> = groups
+        .iter()
+        .flat_map(|&group| [group + 1, group])
+        .collect();
+    let name_hash = hash("john murray");
+    let hashes: Vec<u32> = (0..authors).flat_map(|index| [name_hash, index]).collect();
+    let no_details = bytes(&vec![0; editions.len() + 1]);
+    let no_people = bytes(&vec![0; authors as usize + 1]);
+
+    let sections = [
+        ("meta", b"languages=en,de\n".to_vec()),
+        ("editions", bytes(&rows)),
+        ("cards", cards),
+        ("listed_starts", listed_starts),
+        ("listed", listed),
+        ("listed_years", vec![0; 2 * editions.len()]),
+        ("tag_starts", bytes(&[0; 3])),
+        ("tags", vec![]),
+        ("tagged_starts", bytes(&[0])),
+        ("tagged", vec![]),
+        (
+            "groups",
+            bytes(&groups.iter().map(|group| group + 1).collect::<Vec<_>>()),
+        ),
+        ("member_starts", member_starts),
+        ("members", members),
+        ("ids", bytes(&ids)),
+        ("isbns", vec![]),
+        ("credit_authors", bytes(&(0..authors).collect::<Vec<_>>())),
+        ("credit_starts", bytes(&credit_starts)),
+        ("credits", credit.repeat(authors as usize)),
+        ("credit_hashes", bytes(&hashes)),
+        ("series_starts", bytes(&[0])),
+        ("series", vec![]),
+        ("volume_starts", bytes(&[0])),
+        ("volumes", vec![]),
+        ("authors", bytes(&author_rows)),
+        ("author_works", bytes(&works)),
+        ("author_ids", vec![]),
+        ("people_starts", no_people),
+        ("people", vec![]),
+        ("people_dictionary", vec![]),
+        ("details_starts", no_details),
+        ("details", vec![]),
+        ("details_dictionary", vec![]),
+        ("term_starts", term_starts),
+        ("terms", terms.concat().into_bytes()),
+        ("posting_starts", posting_starts),
+        ("postings", postings),
+        ("prefixes", bytes(&[u32::MAX, u32::MAX, 0])),
+        ("prefix_matches", vec![]),
+        ("typos", vec![]),
+    ];
+    let mut head = [b"SHWB".to_vec(), bytes(&[3, sections.len() as u32])].concat();
+    let mut body = Vec::new();
+    let start = (head.len() + 40 * sections.len()).next_multiple_of(8);
+    for (name, content) in sections {
+        head.extend(format!("{name:\0<24}").bytes());
+        head.extend(((start + body.len()) as u64).to_le_bytes());
+        head.extend((content.len() as u64).to_le_bytes());
+        body.extend(content);
+        body.resize(body.len().next_multiple_of(8), 0);
+    }
+    head.resize(start, 0);
+    let whole = [head, body].concat();
+    let index = json!({ "size": whole.len(), "parts": ["books.bin.000"] });
+    fs::write(directory.join("books.bin.000"), whole).unwrap();
+    fs::write(directory.join("books.json"), index.to_string()).unwrap();
+}
+
+#[test]
+fn pages_of_a_search_neither_repeat_nor_skip_books() {
+    let directory = Directory::new();
+    let editions = (0..1000).map(|number| Edition {
+        group: number,
+        language: 0,
+        title: if number < 400 { "River Song" } else { "River" }.to_string(),
+        author: 0,
+    });
+    write_database(&directory.0, &editions.collect::<Vec<_>>(), 1);
+    let library = Library::open(&directory.0).unwrap();
+    let search = |cursor, limit| {
+        let options = Options {
+            cursor,
+            limit: Some(limit),
+            ..Default::default()
+        };
+        library.search("river", options).unwrap()
+    };
+
+    let mut walked = Vec::new();
+    let mut cursor = Some(0);
+    while cursor.is_some() {
+        let page = search(cursor, 50);
+        walked.extend(page.results);
+        cursor = page.next;
+    }
+    assert_eq!(walked.len(), 1000);
+    assert_eq!(walked, search(None, 2000).results);
+    let ids: BTreeSet<u32> = walked.iter().map(|book| book.id).collect();
+    assert_eq!(ids.len(), walked.len());
+}
+
+#[test]
+fn limits_can_be_as_high_as_numbers_go() {
+    let library = library();
+    let hits = Query::new(&library.books, "dune").search(usize::MAX, |_, _| true);
+    assert_eq!(library.id(library.books.edition(hits[0].edition)), 12);
+    let dune = hits[0].edition;
+    let similar = library.recommended_editions(&[dune], None, usize::MAX);
+    assert!(!similar.contains(&dune));
+}
+
+#[test]
+fn the_most_read_author_of_a_name_counts_in_every_language() {
+    let directory = Directory::new();
+    let editions = [(1, 1, 1), (0, 0, 0), (1, 0, 1)];
+    let editions = editions.map(|(group, language, author)| Edition {
+        group,
+        language,
+        title: "River".to_string(),
+        author,
+    });
+    write_database(&directory.0, &editions, 2);
+    let library = Library::open(&directory.0).unwrap();
+    assert_eq!(library.books.author_of_name("John Murray"), Some(1));
+}
+
+#[test]
+fn damaged_records_do_not_ask_for_all_memory() {
+    let mut part = fs::read(fixture().join("books.bin.000")).unwrap();
+    let magic = [0x28, 0xb5, 0x2f, 0xfd];
+    for at in 0..part.len() - 4 {
+        if part[at..].starts_with(&magic) {
+            part[at + 4] = 0xe0;
+            part[at + 5..at + 13].copy_from_slice(&(1_u64 << 46).to_le_bytes());
+        }
+    }
+    let directory = Directory::new();
+    fs::copy(fixture().join("books.json"), directory.file("books.json")).unwrap();
+    fs::write(directory.file("books.bin.000"), part).unwrap();
+    let library = Library::open(&directory.0).unwrap();
+    let read = panic::catch_unwind(|| library.books.details(0).description);
+    assert!(read.is_err());
 }
 
 /// A server with the fixture in three parts, which answers as `answer` says.

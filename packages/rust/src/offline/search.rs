@@ -4,9 +4,11 @@ use super::{
     books::{Books, CardWords, Edition},
     words::{Pattern, allowed_typos, typo_hashes, words},
 };
-use std::{cell::OnceCell, cmp::Reverse, ops::Range};
+use std::{cell::OnceCell, cmp::Reverse, collections::HashSet, ops::Range};
 
 const CANDIDATES: usize = 256;
+/// How many times more candidates each further step of a long list ranks.
+const GROWTH: usize = 5;
 const FEW_MATCHES: usize = 24;
 /// How much a search may look up, with reading the words of a book as several lookups.
 const LOOKUPS: usize = 10_000;
@@ -138,7 +140,8 @@ impl<'a> Query<'a> {
         }
     }
 
-    /// The best `limit` books that `accepts` allows, best first, one edition per book.
+    /// The best `limit` books that `accepts` allows, best first, one edition per book. A
+    /// higher limit only adds books behind those of a lower one, so that pages fit together.
     /// Tolerates a missing word, typos and then any match only if the words as typed find
     /// too little.
     pub fn search(
@@ -149,24 +152,49 @@ impl<'a> Query<'a> {
         if self.words.is_empty() {
             return Vec::new();
         }
-        let wanted = CANDIDATES.max(2 * limit);
+        let mut hits = Vec::new();
+        let mut known = HashSet::new();
+        let (mut wanted, mut ranked) = (CANDIDATES, 0);
+        loop {
+            let found = self.candidates(wanted, &accepts);
+            let more = self.ranked(&found).into_iter();
+            hits.extend(more.filter(|hit| known.insert(self.group(hit))));
+            if wanted / 2 >= limit || found.len() == ranked {
+                break;
+            }
+            (wanted, ranked) = (GROWTH * wanted, found.len());
+        }
+        hits.truncate(limit);
+        hits
+    }
+
+    fn group(&self, hit: &Hit) -> u32 {
+        self.books.edition(hit.edition).group
+    }
+
+    /// Editions to rank, about as many as wanted.
+    fn candidates(
+        &mut self,
+        wanted: usize,
+        accepts: &impl Fn(u32, &Edition) -> bool,
+    ) -> Vec<u32> {
         let is_long = self.words.len() >= LONG_QUERY;
         let enough = if is_long { 1 } else { FEW_MATCHES };
-        let mut found = self.with_all(&self.all_words(), wanted, LOOKUPS, &accepts);
+        let mut found = self.with_all(&self.all_words(), wanted, LOOKUPS, accepts);
         if found.len() < enough {
-            found.extend(self.without_one(&accepts));
+            found.extend(self.without_one(accepts));
             self.words.iter_mut().for_each(Word::add_typos);
-            found.extend(self.with_all(&self.all_words(), wanted, LOOKUPS, &accepts));
+            found.extend(self.with_all(&self.all_words(), wanted, LOOKUPS, accepts));
         }
         if found.len() < enough {
             let share = wanted / self.words.len();
             let words = self.words.iter();
-            found.extend(words.flat_map(|word| self.with_word(word, share, &accepts)));
+            found.extend(words.flat_map(|word| self.with_word(word, share, accepts)));
         }
-        found.extend(self.with_title(wanted, &accepts));
+        found.extend(self.with_title(wanted, accepts));
         found.sort_unstable();
         found.dedup();
-        self.ranked(&found, limit)
+        found
     }
 
     /// Editions with the query as their title, however many more popular ones have its
@@ -280,7 +308,7 @@ impl<'a> Query<'a> {
         found
     }
 
-    fn ranked(&self, candidates: &[u32], limit: usize) -> Vec<Hit> {
+    fn ranked(&self, candidates: &[u32]) -> Vec<Hit> {
         self.books.load_cards(candidates);
         let mut scorer = Scorer::new(self);
         let scored = candidates
@@ -306,7 +334,6 @@ impl<'a> Query<'a> {
         });
         let relevant = hits.first().map_or(0.0, |hit| hit.score * RELEVANT);
         hits.retain(|hit| hit.score >= relevant);
-        hits.truncate(limit);
         hits
     }
 }
@@ -537,7 +564,7 @@ impl<'a> Word<'a> {
 
     /// Adds similar words if this is a rare one.
     fn add_typos(&mut self) {
-        if self.uses >= COMMON_WORD {
+        if self.uses >= COMMON_WORD || !self.typos.is_empty() {
             return;
         }
         self.typos = similar(self.books, &self.text);

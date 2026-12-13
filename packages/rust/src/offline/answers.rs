@@ -80,22 +80,20 @@ fn as_text<S: Serializer>(
     serializer.collect_str(&next.unwrap_or_default())
 }
 
-fn not_found(what: &str) -> Error {
-    let (code, message) = ("not_found".to_string(), format!("{what} not found"));
+fn api_error(status: u16, code: &str, message: String) -> Error {
     Error::Api {
-        status: 404,
-        code,
+        status,
+        code: code.to_string(),
         message,
     }
 }
 
+fn not_found(what: &str) -> Error {
+    api_error(404, "not_found", format!("{what} not found"))
+}
+
 pub fn invalid(message: &str) -> Error {
-    let (code, message) = ("invalid_parameter".to_string(), message.to_string());
-    Error::Api {
-        status: 400,
-        code,
-        message,
-    }
+    api_error(400, "invalid_parameter", message.to_string())
 }
 
 /// How many results are wanted.
