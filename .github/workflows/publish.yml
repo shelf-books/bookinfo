@@ -72,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: grep -q "^version = \"${GITHUB_REF_NAME##*/v}\"" Cargo.toml
-      - run: cargo test
+      - run: cargo test --all-features
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
       - run: cargo publish

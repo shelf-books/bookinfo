@@ -1,3 +1,4 @@
+use crate::http::{self, Attempt, USER_AGENT};
 use crate::{
     Author, AuthorHit, Book, CatalogueTag, Error, IsbnCheck, Language, Options, Result,
     Series, SeriesHit, Suggestion, Work,
@@ -5,15 +6,11 @@ use crate::{
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
-use std::thread::sleep;
 use std::time::Duration;
 use ureq::Agent;
-use ureq::http::StatusCode;
 
 const BASE_URL: &str = "https://shlf.bid";
-const USER_AGENT: &str = concat!("bookinfo-rust/", env!("CARGO_PKG_VERSION"));
 const TIMEOUT: Duration = Duration::from_secs(10);
-const MAX_RETRY_SECONDS: u64 = 30;
 
 type Query<'a> = [(&'a str, &'a str)];
 
@@ -41,17 +38,6 @@ struct Languages {
 struct IsbnMatch {
     isbn: String,
     book: Book,
-}
-
-#[derive(Deserialize)]
-struct ErrorBody {
-    error: ErrorDetails,
-}
-
-#[derive(Deserialize)]
-struct ErrorDetails {
-    code: String,
-    message: String,
 }
 
 /// Calls the API and blocks until it answers. Cheap to clone, and clones share
@@ -242,19 +228,7 @@ impl Client {
         query: &Query<'_>,
         options: Options<'_>,
     ) -> Result<T> {
-        let mut attempt = 0;
-        let body = loop {
-            let failure = match self.download(path, query, options) {
-                Ok(body) => break body,
-                Err(failure) => failure,
-            };
-            if attempt >= self.retries || !failure.temporary {
-                return Err(failure.error);
-            }
-            let delay = failure.retry_after.unwrap_or(2_u64.saturating_pow(attempt));
-            sleep(Duration::from_secs(delay.min(MAX_RETRY_SECONDS)));
-            attempt += 1;
-        };
+        let body = http::retry(self.retries, || self.download(path, query, options))?;
         serde_json::from_str(&body).map_err(Error::Decode)
     }
 
@@ -263,42 +237,11 @@ impl Client {
         path: &str,
         query: &Query<'_>,
         options: Options<'_>,
-    ) -> std::result::Result<String, Failure> {
+    ) -> Attempt<String> {
         let request = self.agent.get(self.address(&format!("api/v1/{path}")));
         let request = request.query_pairs(query.iter().copied());
         let request = request.query_pairs(options.query());
-        let mut response = request.call().map_err(network_failure)?;
-        let body = response
-            .body_mut()
-            .read_to_string()
-            .map_err(network_failure)?;
-        if response.status().is_success() {
-            return Ok(body);
-        }
-
-        let header = response.headers().get("retry-after");
-        Err(Failure {
-            error: api_error(response.status(), &body),
-            temporary: matches!(response.status().as_u16(), 429 | 502 | 503 | 504),
-            retry_after: header.and_then(|value| value.to_str().ok()?.parse().ok()),
-        })
-    }
-}
-
-struct Failure {
-    error: Error,
-    temporary: bool,
-    /// Seconds the server asked to wait.
-    retry_after: Option<u64>,
-}
-
-fn network_failure(error: ureq::Error) -> Failure {
-    use ureq::Error::{ConnectionFailed, HostNotFound, Io, Timeout};
-    let temporary = matches!(error, Io(_) | Timeout(_) | HostNotFound | ConnectionFailed);
-    Failure {
-        error: Error::Network(error.into_io()),
-        temporary,
-        retry_after: None,
+        Ok(http::send(request)?.body_mut().read_to_string()?)
     }
 }
 
@@ -308,19 +251,6 @@ fn agent(timeout: Duration) -> Agent {
         .timeout_global(Some(timeout))
         .http_status_as_error(false);
     config.build().into()
-}
-
-fn api_error(status: StatusCode, body: &str) -> Error {
-    let details = serde_json::from_str(body).map(|body: ErrorBody| body.error);
-    let details = details.unwrap_or_else(|_| ErrorDetails {
-        code: "http_error".to_string(),
-        message: status.to_string(),
-    });
-    Error::Api {
-        status: status.as_u16(),
-        code: details.code,
-        message: details.message,
-    }
 }
 
 /// Percent-encodes text for one segment of a path.

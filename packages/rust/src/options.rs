@@ -41,6 +41,8 @@ pub struct Options<'a> {
     pub sort: Option<Sort>,
     pub limit: Option<u32>,
     pub page: Option<u32>,
+    /// How many books to skip, instead of `page`.
+    pub cursor: Option<u32>,
 }
 
 impl Options<'_> {
@@ -56,6 +58,7 @@ impl Options<'_> {
             ("sort", self.sort.map(|sort| sort.name().to_string())),
             ("limit", number(self.limit)),
             ("page", number(self.page)),
+            ("cursor", number(self.cursor)),
         ];
         pairs
             .into_iter()
