@@ -305,25 +305,27 @@ impl Library {
     }
 
     /// The description of an edition in its language, and whether a machine translated it.
+    /// Longer researched texts come before machine translations.
     pub fn description<'a>(
         &'a self,
         edition: &Edition,
         details: &'a Details,
     ) -> (&'a str, bool) {
-        if !details.description.is_empty() {
-            return (&details.description, details.translated);
-        }
         let code = self.books.code(edition.language);
+        let researched = self.facts.work(self.id(edition)).text_in("summary", code);
+        let own = details.description.as_str();
+        if let Some(text) = researched.filter(|text| replaces(text, details)) {
+            return (text, false);
+        }
+        if !own.is_empty() {
+            return (own, details.translated);
+        }
         let mut written = details
             .descriptions
             .iter()
             .filter(|(known, _)| known == code);
-        let researched = || self.facts.work(self.id(edition)).text_in("summary", code);
-        if let Some(text) = written
-            .next()
-            .map(|found| found.1.as_str())
-            .or_else(researched)
-        {
+        let written = written.next().map(|found| found.1.as_str());
+        if let Some(text) = written.or(researched) {
             return (text, false);
         }
         let translated = self.translations.get("translations", code, edition.work);
@@ -354,6 +356,10 @@ impl Library {
 }
 
 /// Adds what another edition of the same book knows.
+fn replaces(researched: &str, details: &Details) -> bool {
+    details.translated && researched.len() > details.description.len()
+}
+
 fn fill(details: &mut Details, other: Details) {
     let add = |known: &mut Vec<(String, String)>, more: Vec<(String, String)>| {
         for (language, text) in more {
@@ -380,5 +386,23 @@ fn fill(details: &mut Details, other: Details) {
     }
     if details.original_title.is_empty() {
         details.original_title = other.original_title;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn researched_texts_replace_shorter_machine_translations_only() {
+        let details = |description: &str, translated| {
+            let mut details = Details::default();
+            details.description = description.to_string();
+            details.translated = translated;
+            details
+        };
+        assert!(replaces("A longer text.", &details("A text.", true)));
+        assert!(!replaces("A text.", &details("A longer text.", true)));
+        assert!(!replaces("A longer text.", &details("A text.", false)));
     }
 }
