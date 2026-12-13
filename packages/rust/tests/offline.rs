@@ -98,6 +98,10 @@ fn searches_find_titles_authors_and_misspellings() {
     assert_eq!(first("frank herbert"), Some(12));
     assert_eq!(first("stiftelsen"), Some(13));
     assert_eq!(first("joanne"), Some(10), "another name of the author");
+    for query in ["école des sorciers", "Harry Potter à l'école des sorciers"] {
+        assert_eq!(first(query), Some(10), "{query}: no edition has this title");
+    }
+    assert_eq!(first("sorciers xyzzy"), Some(10));
     for query in ["xyzzy", "\"%", "\u{0}"] {
         assert_eq!(first(query), None, "{query}");
     }

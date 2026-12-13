@@ -23,6 +23,8 @@ use zstd::zstd_safe::{DCtx, DDict, get_frame_content_size};
 const MAGIC: &[u8] = b"SHWB";
 /// The layout this version reads.
 pub const FORMAT: u32 = 3;
+/// No term has this number, and it is not the one of words nothing was found for.
+pub(super) const TITLE_END: u32 = u32::MAX - 1;
 const NAME_BYTES: usize = 24;
 const ENTRY_BYTES: usize = 40;
 /// Set in [`Books::years`] for editions with a cover.
@@ -104,6 +106,8 @@ pub struct CardWords {
     pub subtitle: Vec<u32>,
     pub series: Vec<u32>,
     pub authors: Vec<u32>,
+    /// Titles in languages without an edition of the book, each ended by [`TITLE_END`].
+    pub foreign: Vec<u32>,
 }
 
 impl CardWords {
@@ -113,7 +117,7 @@ impl CardWords {
 
     pub(super) fn all(&self) -> impl Iterator<Item = &u32> {
         let titles = self.title.iter().chain(&self.alternate).chain(&self.series);
-        titles.chain(&self.authors)
+        titles.chain(&self.authors).chain(&self.foreign)
     }
 
     fn clear(&mut self) {
@@ -122,6 +126,7 @@ impl CardWords {
         self.subtitle.clear();
         self.series.clear();
         self.authors.clear();
+        self.foreign.clear();
     }
 }
 
@@ -326,6 +331,8 @@ pub struct Books {
     /// Missing in databases older than 1.2.0, like the next one.
     credit_names: Option<Lists<u32>>,
     title_hashes: Option<Column<[u32; 2]>>,
+    /// Missing in databases older than 1.3.0.
+    foreign_titles: Option<Lists<u32>>,
     people: Records,
     details: Records,
     pub terms: Terms,
@@ -482,6 +489,7 @@ impl Books {
             credit_hashes: sections.column("credit_hashes")?,
             credit_names: sections.lists("credit_name_starts", "credit_names"),
             title_hashes: sections.column("title_hashes"),
+            foreign_titles: sections.lists("foreign_title_starts", "foreign_titles"),
             people: sections.records("people")?,
             details: sections.records("details")?,
             terms: sections.terms()?,
@@ -604,6 +612,9 @@ impl Books {
             if let Some(names) = &self.credit_names {
                 words.authors.extend(names.get(credit));
             }
+        }
+        if let Some(titles) = &self.foreign_titles {
+            words.foreign.extend(titles.get(edition.group));
         }
     }
 

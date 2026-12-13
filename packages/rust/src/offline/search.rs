@@ -1,7 +1,7 @@
 //! Finds books by the words of their titles, authors and series.
 
 use super::{
-    books::{Books, CardWords, Edition},
+    books::{Books, CardWords, Edition, TITLE_END},
     words::{Pattern, allowed_typos, typo_hashes, words},
 };
 use std::{cell::OnceCell, cmp::Reverse, collections::HashSet, ops::Range};
@@ -454,7 +454,21 @@ impl<'a> Scorer<'a> {
             best = best.max(OTHER_TITLE * labelled);
         }
 
-        let titles = [&card.title, &card.subtitle, &card.alternate, &card.series];
+        for title in card.foreign.split(|&term| term == TITLE_END) {
+            let is_whole = !is_completed
+                && without_article(title, articles) == without_article(query, articles);
+            if is_whole && !title.is_empty() {
+                best = best.max(OTHER_TITLE * SAME_TITLE);
+            }
+        }
+
+        let titles = [
+            &card.title,
+            &card.subtitle,
+            &card.alternate,
+            &card.series,
+            &card.foreign,
+        ];
         let in_titles = |term: &&u32| titles.iter().any(|title| title.contains(term));
         let titled = query.iter().filter(in_titles).count();
         let credited = query
@@ -505,6 +519,13 @@ impl<'a> Scorer<'a> {
     }
 }
 
+fn without_article<'a>(title: &'a [u32], articles: &[u32]) -> &'a [u32] {
+    match title {
+        [first, rest @ ..] if !rest.is_empty() && articles.contains(first) => rest,
+        _ => title,
+    }
+}
+
 /// How well a query is a title. `words` are those of the title, whose whole and whose main
 /// part have the given lengths, and of the subtitle.
 fn same_title(
@@ -514,12 +535,9 @@ fn same_title(
     articles: &[u32],
     is_completed: bool,
 ) -> f64 {
-    let article_words = |title: &[u32]| match title {
-        [first, rest @ ..] => usize::from(!rest.is_empty() && articles.contains(first)),
-        [] => 0,
+    let is_same = |title: &[u32]| {
+        without_article(title, articles) == without_article(query, articles)
     };
-    let is_same =
-        |title: &[u32]| title[article_words(title)..] == query[article_words(query)..];
     let value = if !is_completed && (is_same(&words[..length]) || is_same(&words[..main]))
     {
         SAME_TITLE
@@ -601,7 +619,7 @@ impl<'a> Word<'a> {
             }
         }
         if best.1 < AUTHOR_FIELD {
-            for &term in &card.authors {
+            for &term in card.authors.iter().chain(&card.foreign) {
                 let value = self.value(term) * AUTHOR_FIELD;
                 if value > best.1 {
                     best = (Some(term), value);
