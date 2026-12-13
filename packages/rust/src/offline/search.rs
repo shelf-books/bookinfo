@@ -163,9 +163,24 @@ impl<'a> Query<'a> {
             let words = self.words.iter();
             found.extend(words.flat_map(|word| self.with_word(word, share, &accepts)));
         }
+        found.extend(self.with_title(wanted, &accepts));
         found.sort_unstable();
         found.dedup();
         self.ranked(&found, limit)
+    }
+
+    /// Editions with the query as their title, however many more popular ones have its
+    /// words.
+    fn with_title(
+        &self,
+        wanted: usize,
+        accepts: &impl Fn(u32, &Edition) -> bool,
+    ) -> Vec<u32> {
+        let title: Vec<&str> = self.words.iter().map(|word| word.text.as_str()).collect();
+        let titled = self.books.titled(&title).take(LOOKUPS);
+        let accepted =
+            titled.filter(|&number| accepts(number, self.books.edition(number)));
+        accepted.take(wanted).collect()
     }
 
     fn all_words(&self) -> Vec<&Word<'a>> {
@@ -644,4 +659,24 @@ fn similar(books: &Books, text: &str) -> Vec<(u32, f64)> {
     near.into_iter()
         .map(|(distance, _, term)| (term, value(distance)))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn titles_are_found_whole_and_without_their_article() {
+        let books = Books::open(Path::new("tests/catalogue-2026-11-05")).unwrap();
+        let titled = |text: &str| -> Vec<u32> {
+            let found = Query::new(&books, text).with_title(10, &|_, _| true);
+            let works = found.iter().map(|&number| books.edition(number).work);
+            works.collect()
+        };
+        assert_eq!(titled("Dune"), [12, 12], "in two languages");
+        assert_eq!(titled("the dune"), [12, 12]);
+        assert!(titled("dun").is_empty());
+        assert!(titled("frank herbert").is_empty());
+    }
 }

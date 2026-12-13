@@ -322,6 +322,9 @@ pub struct Books {
     author_works: Column<u32>,
     author_ids: Column<[u32; 2]>,
     credit_hashes: Column<[u32; 2]>,
+    /// Missing in databases older than 1.2.0, like the next one.
+    credit_names: Option<Lists<u32>>,
+    title_hashes: Option<Column<[u32; 2]>>,
     people: Records,
     details: Records,
     pub terms: Terms,
@@ -476,6 +479,8 @@ impl Books {
             author_works: sections.column("author_works")?,
             author_ids: sections.column("author_ids")?,
             credit_hashes: sections.column("credit_hashes")?,
+            credit_names: sections.lists("credit_name_starts", "credit_names"),
+            title_hashes: sections.column("title_hashes"),
             people: sections.records("people")?,
             details: sections.records("details")?,
             terms: sections.terms()?,
@@ -593,9 +598,22 @@ impl Books {
             Cursor(self.series.get(series)).numbers_into(&mut words.series);
         }
         for _ in 0..bytes.number() {
-            let credit = self.credits.get(bytes.number());
-            Cursor(credit).numbers_into(&mut words.authors);
+            let credit = bytes.number();
+            Cursor(self.credits.get(credit)).numbers_into(&mut words.authors);
+            if let Some(names) = &self.credit_names {
+                words.authors.extend(names.get(credit));
+            }
         }
+    }
+
+    /// Editions with exactly this title, articles aside, the most popular first.
+    pub fn titled(&self, title: &[&str]) -> impl Iterator<Item = u32> {
+        let title = match title {
+            [first, rest @ ..] if !rest.is_empty() && ARTICLES.contains(first) => rest,
+            _ => title,
+        };
+        let hashes = self.title_hashes.as_deref().unwrap_or_default();
+        hashed(hashes, hash(&title.join(" ")))
     }
 
     pub fn details(&self, number: u32) -> Details {
