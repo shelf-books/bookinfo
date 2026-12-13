@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs::{self, File, OpenOptions},
-    io::{self, Read, Write},
+    io::{self, Read, Seek, SeekFrom, Write},
     path::Path,
     sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed},
     thread,
@@ -263,7 +263,11 @@ impl Downloader {
             return Ok(());
         }
         let partial = catalogue.join(format!("{part}.partial"));
-        let file = OpenOptions::new().create(true).append(true).open(&partial);
+        let file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(&partial);
         let mut file = file.map_err(Error::Storage)?;
         let url = self.address(index, part);
         while !http::retry(self.retries, || self.resume(&url, &mut file))? {}
@@ -297,6 +301,7 @@ impl Downloader {
             file.set_len(0).map_err(Error::Storage)?;
         }
 
+        file.seek(SeekFrom::End(0)).map_err(Error::Storage)?;
         let mut body = response.into_body().into_reader();
         let mut buffer = vec![0; BUFFER];
         let mut has_more = false;
