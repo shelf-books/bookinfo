@@ -193,23 +193,17 @@ impl<'a> Query<'a> {
         wanted: usize,
         accepts: &impl Fn(u32, &Edition) -> bool,
     ) -> Vec<u32> {
+        let lookups = LOOKUPS / self.words.len();
         let mut found = Vec::new();
-        let mut add = |list: &[u32], wanted: usize| {
-            let checked = list.iter().copied().take(LOOKUPS);
+        let mut add = |list: &[u32], share: usize| {
+            let checked = list.iter().copied().take(lookups / share);
             let accepted =
                 checked.filter(|&number| accepts(number, self.books.edition(number)));
-            found.extend(accepted.take(wanted));
+            found.extend(accepted.take(wanted / share));
         };
-        add(word.most_popular_completed(), wanted);
+        add(word.most_popular_completed(), 1);
         for (index, list) in word.lists().iter().enumerate() {
-            add(
-                list.0,
-                if index == 0 {
-                    wanted
-                } else {
-                    wanted / MAX_TYPOS
-                },
-            );
+            add(list.0, if index == 0 { 1 } else { MAX_TYPOS });
         }
         found.sort_unstable();
         found.dedup();
