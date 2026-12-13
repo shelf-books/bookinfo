@@ -57,27 +57,29 @@ impl Filter {
     }
 
     pub fn accepts(&self, library: &Library, edition: &Edition) -> bool {
-        let is_accepted = self
+        let tag = self
+            .tags
+            .as_ref()
+            .map(|tags| tags[usize::from(edition.language)]);
+        let is_possible = self
             .language
             .is_none_or(|wanted| edition.language == wanted)
             && self
                 .cover
                 .is_none_or(|wanted| edition.has_cover() == wanted)
-            && self.years.contains(&edition.year);
-        if !is_accepted || self.tags.is_none() && self.author.is_none() {
-            return is_accepted;
+            && self.years.contains(&edition.year)
+            && tag != Some(None)
+            && self.author != Some(None);
+        let (tag, author) = (tag.flatten(), self.author.flatten());
+        if !is_possible || tag.is_none() && author.is_none() {
+            return is_possible;
         }
         let card = library.books.card(edition);
-        let has_author = |author: Option<u32>| {
-            let credits = card.credits.iter();
-            let mut authors = credits.map(|&credit| library.books.credit_author(credit));
-            author.is_some_and(|wanted| authors.any(|author| author == wanted))
+        let has_author = |wanted| {
+            let mut credits = card.credits.iter();
+            credits.any(|&credit| library.books.credit_author(credit) == wanted)
         };
-        let has_tag = |tags: &Vec<Option<u8>>| {
-            let tag = tags[usize::from(edition.language)];
-            tag.is_some_and(|tag| card.tags.contains(&tag))
-        };
-        self.author.is_none_or(has_author) && self.tags.as_ref().is_none_or(has_tag)
+        author.is_none_or(has_author) && tag.is_none_or(|tag| card.tags.contains(&tag))
     }
 
     /// The editions allowed among the first `depth` of a language, most read first.
