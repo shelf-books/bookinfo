@@ -293,12 +293,14 @@ class BookInfo:
     def cover_url(self, book: Book, width: Literal[160, 320, 640] = 320) -> str | None:
         if not book.cover:
             return None
-        return f"{self.base_url}/b/{book.id}/{book.language}/{width}.avif"
+        return f"{self.base_url}/book/{book.id}/{book.language}/{width}.avif"
 
     def photo_url(
         self, author: Author | AuthorHit, width: Literal[96, 192] = 192
     ) -> str | None:
-        return f"{self.base_url}/a/{author.id}/{width}.avif" if author.photo else None
+        if not author.photo:
+            return None
+        return f"{self.base_url}/author/{author.id}/{width}.avif"
 
 
 default_client = BookInfo()

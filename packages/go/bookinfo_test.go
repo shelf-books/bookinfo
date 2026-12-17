@@ -74,7 +74,7 @@ func TestListsAndLookupsReturnTheirBooks(t *testing.T) {
 	if err != nil || dune.Title != "Dune" {
 		t.Fatalf("got %+v, %v", dune, err)
 	}
-	if cover := client.CoverURL(dune, 640); cover != client.BaseURL+"/b/5/en/640.avif" {
+	if cover := client.CoverURL(dune, 640); cover != client.BaseURL+"/book/5/en/640.avif" {
 		t.Errorf("got %s", cover)
 	}
 	if cover := client.CoverURL(Book{ID: 5}, 640); cover != "" {

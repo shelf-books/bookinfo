@@ -129,7 +129,7 @@ books.search("foundation")
 - `isbn()` returns the book itself, `isbns()` a dictionary.
 - `cover_url` and `photo_url` take a book or an author instead of ids.
 - `book.url`, `book.covers` and `author.photos` are gone: a page is
-  `https://shlf.bid/b/{id}/{language}`.
+  `https://shlf.bid/book/{id}/{language}`.
 - `edition.format` became the list `edition.formats`, `author.works` became
   `author.work_count`.
 - Python 3.10 or newer.

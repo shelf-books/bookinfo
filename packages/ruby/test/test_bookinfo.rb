@@ -47,7 +47,7 @@ class TestBookinfo < Minitest::Test
 
     assert_equal "Dune", client.isbns(["0441172717"])["9780441172719"].title
     book = client.isbn("0441172717")
-    assert_match %r{\Ahttp://127.+/b/5/en/640\.avif\z}, client.cover_url(book, width: 640)
+    assert_match %r{\Ahttp://127.+/book/5/en/640\.avif\z}, client.cover_url(book, width: 640)
     assert_nil client.cover_url(book.with(cover: false))
   end
 

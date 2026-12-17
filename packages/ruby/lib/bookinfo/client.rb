@@ -75,12 +75,12 @@ module Bookinfo
 
     # Address of the AVIF cover in a width of 160, 320 or 640, nil without one.
     def cover_url(book, width: 320)
-      "#{@base_url}/b/#{book.id}/#{book.language}/#{width}.avif" if book.cover
+      "#{@base_url}/book/#{book.id}/#{book.language}/#{width}.avif" if book.cover
     end
 
     # Address of the AVIF photo in a width of 96 or 192, nil without one.
     def photo_url(author, width: 192)
-      "#{@base_url}/a/#{author.id}/#{width}.avif" if author.photo
+      "#{@base_url}/author/#{author.id}/#{width}.avif" if author.photo
     end
 
     private

@@ -133,7 +133,7 @@ test('image urls follow the base url', () => {
   assert.equal(books.coverUrl(book), undefined);
   assert.equal(
     books.coverUrl({ ...book, cover: true }, 640),
-    'http://localhost:8080/b/5/en/640.avif',
+    'http://localhost:8080/book/5/en/640.avif',
   );
 });
 

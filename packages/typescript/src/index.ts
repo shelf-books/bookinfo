@@ -225,11 +225,13 @@ export class BookInfo {
 
   coverUrl(book: Book, width: 160 | 320 | 640 = 320): string | undefined {
     if (!book.cover) return undefined;
-    return `${this.#baseUrl}/b/${book.id}/${book.language}/${width}.avif`;
+    return `${this.#baseUrl}/book/${book.id}/${book.language}/${width}.avif`;
   }
 
   photoUrl(author: Author | AuthorHit, width: 96 | 192 = 192): string | undefined {
-    return author.photo ? `${this.#baseUrl}/a/${author.id}/${width}.avif` : undefined;
+    return author.photo
+      ? `${this.#baseUrl}/author/${author.id}/${width}.avif`
+      : undefined;
   }
 
   async #get(path: string, options: RequestOptions, required = {}): Promise<any> {

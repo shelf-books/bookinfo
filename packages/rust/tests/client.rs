@@ -83,7 +83,7 @@ fn lists_and_lookups_return_their_books() {
         client
             .cover_url(&dune, 640)
             .unwrap()
-            .ends_with("/b/5/en/640.avif")
+            .ends_with("/book/5/en/640.avif")
     );
     assert_eq!(client.cover_url(&bookinfo::Book::default(), 640), None);
 }

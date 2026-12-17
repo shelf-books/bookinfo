@@ -175,13 +175,13 @@ func (c *Client) CoverURL(book Book, width int) string {
 	if !book.Cover {
 		return ""
 	}
-	return fmt.Sprintf("%s/b/%d/%s/%d.avif", c.BaseURL, book.ID, book.Language, width)
+	return fmt.Sprintf("%s/book/%d/%s/%d.avif", c.BaseURL, book.ID, book.Language, width)
 }
 
 // PhotoURL returns the address of the AVIF photo 96 or 192 pixels wide of an
 // author whose Photo is true.
 func (c *Client) PhotoURL(authorID, width int) string {
-	return fmt.Sprintf("%s/a/%d/%d.avif", c.BaseURL, authorID, width)
+	return fmt.Sprintf("%s/author/%d/%d.avif", c.BaseURL, authorID, width)
 }
 
 func joined(ids []int) string {

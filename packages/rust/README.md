@@ -30,40 +30,6 @@ and languages, see the [reference](https://docs.rs/bookinfo). Pass `Options::def
 The client blocks and needs no async runtime. From async code, call it in
 `tokio::task::spawn_blocking` or its like.
 
-## Offline
-
-With the feature `offline` the whole database is on your disk and no call needs the
-network. Titles, authors, series, descriptions, editions and ISBNs of millions of books in
-34 languages take about 2 GB; most calls take well under a millisecond.
-
-```sh
-cargo add bookinfo --features offline
-```
-
-```rust,ignore
-use bookinfo::{Options, offline::{Downloader, Library}};
-
-let downloader = Downloader::new().with_facts();
-downloader.with_progress(|done, size| println!("{done} of {size}")).download("books")?;
-
-let library = Library::open("books")?.with_data("books")?;
-for book in library.search("dune", Options::default())?.results {
-    println!("{:?} {}", book.year, book.title);
-}
-```
-
-- `download` fetches the newest catalogue in parts, several at once, continues where it was
-  interrupted and checks the checksum. Run it again to update.
-- `with_facts` adds researched facts like awards, characters and page counts, which
-  `with_data` loads. `with_data` also reads texts translated later, if you have them.
-- `Library` has the calls of `Client` with the same options, answers and errors. Lists come
-  as a `Page` with `results`, `more`, `next` and `total`, of any length you ask for; a search
-  finds at most 2,500 books.
-- Covers stay online: pass a book to `Client::cover_url`.
-
-Building it needs a C compiler. On Unix the files are mapped into memory, so opening takes
-about a millisecond; elsewhere they are read into memory.
-
 ## Errors
 
 ```rust,no_run

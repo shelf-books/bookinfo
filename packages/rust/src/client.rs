@@ -198,14 +198,14 @@ impl Client {
 
     /// The address of an AVIF cover 160, 320 or 640 pixels wide.
     pub fn cover_url(&self, book: &Book, width: u32) -> Option<String> {
-        let path = format!("b/{}/{}/{width}.avif", book.id, book.language);
+        let path = format!("book/{}/{}/{width}.avif", book.id, book.language);
         book.cover.then(|| self.address(&path))
     }
 
     /// The address of an AVIF photo 96 or 192 pixels wide, for authors whose
     /// `photo` is true.
     pub fn photo_url(&self, author_id: u32, width: u32) -> String {
-        self.address(&format!("a/{author_id}/{width}.avif"))
+        self.address(&format!("author/{author_id}/{width}.avif"))
     }
 
     fn address(&self, path: &str) -> String {

@@ -225,8 +225,8 @@ def test_image_links_follow_the_base_url():
     book = converter(Book)({**work_json(5), "cover": True})
     author = converter(AuthorHit)({"id": 7, "name": "Frank Herbert", "photo": True})
 
-    assert client.cover_url(book, 640) == "http://localhost:8080/b/5/en/640.avif"
-    assert client.photo_url(author) == "http://localhost:8080/a/7/192.avif"
+    assert client.cover_url(book, 640) == "http://localhost:8080/book/5/en/640.avif"
+    assert client.photo_url(author) == "http://localhost:8080/author/7/192.avif"
     assert bookinfo.cover_url(converter(Book)(work_json(5))) is None
 
 
