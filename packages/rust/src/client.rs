@@ -1,7 +1,7 @@
 use crate::http::{self, Attempt, USER_AGENT};
 use crate::{
-    Author, AuthorHit, Book, CatalogueTag, Error, IsbnCheck, Language, Options, Result,
-    Series, SeriesHit, Suggestion, Work,
+    Author, AuthorHit, Book, CatalogueTag, Error, Facts, IsbnCheck, Kind, Language,
+    Options, Result, Series, SeriesHit, Suggestion, SuspectOptions, Suspects, Work,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -194,6 +194,53 @@ impl Client {
     pub fn languages(&self) -> Result<Vec<Language>> {
         let found: Languages = self.get("languages", &[], Options::default())?;
         Ok(found.languages)
+    }
+
+    /// What book websites state about an entry, or only what `site` states.
+    pub fn facts(&self, kind: Kind, id: u32, site: Option<&str>) -> Result<Facts> {
+        let kinds = match kind {
+            Kind::Work => "works",
+            Kind::Author => "authors",
+            Kind::Series => "series",
+        };
+        let query: Vec<_> = site.map(|site| ("site", site)).into_iter().collect();
+        self.get(&format!("facts/{kinds}/{id}"), &query, Options::default())
+    }
+
+    /// The entries that a book website's own id belongs to.
+    pub fn find_facts(
+        &self,
+        site: &str,
+        kind: Kind,
+        site_id: &str,
+    ) -> Result<Vec<Facts>> {
+        let query = [("site", site), ("kind", kind.name()), ("id", site_id)];
+        self.list("facts/find", &query, Options::default())
+    }
+
+    /// Entries whose facts look wrong.
+    pub fn suspects(&self, options: SuspectOptions<'_>) -> Result<Suspects> {
+        let pairs = options.query();
+        let query: Vec<_> = pairs
+            .iter()
+            .map(|(name, text)| (*name, text.as_str()))
+            .collect();
+        self.get("facts/suspects", &query, Options::default())
+    }
+
+    /// The address of the page of a book, in its language.
+    pub fn book_url(&self, book: &Book) -> String {
+        self.address(&format!("book/{}/{}", book.id, book.language))
+    }
+
+    /// The address of the page of an author in a language like `en`.
+    pub fn author_url(&self, author_id: u32, language: &str) -> String {
+        self.address(&format!("author/{author_id}/{language}"))
+    }
+
+    /// The address of the page of a series in a language like `en`.
+    pub fn series_url(&self, series_id: u32, language: &str) -> String {
+        self.address(&format!("series/{series_id}/{language}"))
     }
 
     /// The address of an AVIF cover 160, 320 or 640 pixels wide.

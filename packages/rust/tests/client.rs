@@ -1,4 +1,4 @@
-use bookinfo::{Client, Error, Options, Sort};
+use bookinfo::{Book, Client, Error, Kind, Options, Sort, SuspectOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
@@ -62,6 +62,46 @@ fn calls_build_the_documented_url() {
         "/api/v1/isbn/0-306%2F40615%202",
     ];
     assert_eq!(*paths.lock().unwrap(), expected);
+}
+
+#[test]
+fn facts_build_the_documented_url() {
+    let facts = r#"{"kind": "work", "id": 5, "records": []}"#;
+    let found = format!(r#"{{"results": [{facts}]}}"#);
+    let suspects = r#"{"checks": {}, "total": 0, "results": [], "next": "20"}"#;
+    let bodies = [facts, facts, &found, suspects];
+    let (client, paths) = serve(bodies.map(|body| reply(200, body)).to_vec());
+
+    client.facts(Kind::Work, 5, Some("goodreads")).unwrap();
+    client.facts(Kind::Series, 5, None).unwrap();
+    let found = client.find_facts("wikidata", Kind::Author, "Q1").unwrap();
+    let options = SuspectOptions {
+        check: Some("birth_dates"),
+        cursor: Some("0"),
+        ..Default::default()
+    };
+    let suspects = client.suspects(options).unwrap();
+
+    assert_eq!((found[0].kind, found[0].id), (Kind::Work, 5));
+    assert_eq!(suspects.next.as_deref(), Some("20"));
+    let expected = [
+        "/api/v1/facts/works/5?site=goodreads",
+        "/api/v1/facts/series/5",
+        "/api/v1/facts/find?site=wikidata&kind=author&id=Q1",
+        "/api/v1/facts/suspects?check=birth_dates&cursor=0",
+    ];
+    assert_eq!(*paths.lock().unwrap(), expected);
+}
+
+#[test]
+fn page_addresses_name_their_language() {
+    let client = Client::new();
+    let book = r#"{"id": 5, "language": "de", "title": "Dune", "authors": []}"#;
+    let book: Book = serde_json::from_str(book).unwrap();
+
+    assert_eq!(client.book_url(&book), "https://shlf.bid/book/5/de");
+    assert_eq!(client.author_url(7, "en"), "https://shlf.bid/author/7/en");
+    assert_eq!(client.series_url(5, "en"), "https://shlf.bid/series/5/en");
 }
 
 #[test]
@@ -156,6 +196,7 @@ fn live_api_matches_the_models() {
 
     let book = client.isbn("978-0-7475-3269-9").unwrap();
     let work = client.work(book.id, Options::default()).unwrap();
+    assert!(work.records[0].url.is_some());
     let series = client
         .series(work.series.unwrap().id, Options::default())
         .unwrap();
@@ -165,4 +206,15 @@ fn live_api_matches_the_models() {
 
     assert!(book.cover && author.name == "J. K. Rowling");
     assert_eq!(series.works[1].position, 2);
+
+    let facts = client.facts(Kind::Author, author.id, None).unwrap();
+    let record = &facts.records[0];
+    let found = client.find_facts(&record.site, Kind::Author, &record.id);
+    assert!(!found.unwrap().is_empty());
+
+    let options = SuspectOptions {
+        limit: Some(1),
+        ..Default::default()
+    };
+    assert_eq!(client.suspects(options).unwrap().results.len(), 1);
 }

@@ -1,12 +1,12 @@
 # bookinfo for Go
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/tn3w/bookinfo/packages/go.svg)](https://pkg.go.dev/github.com/tn3w/bookinfo/packages/go)
+[![Go Reference](https://pkg.go.dev/badge/github.com/shelf-books/bookinfo/packages/go.svg)](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go)
 
 Look up books from Go: millions of books and authors with series, ISBNs, editions,
 descriptions, ratings, covers and similar books. Free, no API key, no dependencies.
 
 ```sh
-go get github.com/tn3w/bookinfo/packages/go
+go get github.com/shelf-books/bookinfo/packages/go
 ```
 
 ```go
@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"log"
 
-	bookinfo "github.com/tn3w/bookinfo/packages/go"
+	bookinfo "github.com/shelf-books/bookinfo/packages/go"
 )
 
 func main() {
@@ -41,9 +41,13 @@ func main() {
 }
 ```
 
-There are calls for works, similar books, recommendations, authors, series, ISBNs, tags
-and languages; see the [reference](https://pkg.go.dev/github.com/tn3w/bookinfo/packages/go).
-Values the API does not know are zero. Pass `nil` for no options.
+There are calls for works, similar books, recommendations, authors, series, ISBNs, tags,
+languages and the facts book websites state, and for the addresses of pages, covers and
+photos; see the [reference](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go).
+Values the API does not know are zero. Pass `nil` for no options. `Cursor`, the number of
+books to skip, replaces `Page` and goes past the first 2,500 books of a list.
+
+The module moved: replace `github.com/tn3w/bookinfo/packages/go` in your imports.
 
 ## Errors
 

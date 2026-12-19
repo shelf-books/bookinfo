@@ -27,9 +27,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tn3w/bookinfo"
-Source = "https://github.com/tn3w/bookinfo"
-Issues = "https://github.com/tn3w/bookinfo/issues"
+Homepage = "https://github.com/shelf-books/bookinfo"
+Source = "https://github.com/shelf-books/bookinfo"
+Issues = "https://github.com/shelf-books/bookinfo/issues"
 API = "https://shlf.bid/openapi.json"
 
 [dependency-groups]

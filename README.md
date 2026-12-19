@@ -7,7 +7,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key, no 
 | --- | --- | --- |
 | Python | `pip install bookinfo` | [packages/python](packages/python) |
 | JavaScript, TypeScript | `npm install bookinfo-client` | [packages/typescript](packages/typescript) |
-| Go | `go get github.com/tn3w/bookinfo/packages/go` | [packages/go](packages/go) |
+| Go | `go get github.com/shelf-books/bookinfo/packages/go` | [packages/go](packages/go) |
 | Rust | `cargo add bookinfo` | [packages/rust](packages/rust) |
 | Ruby | `gem install bookinfo` | [packages/ruby](packages/ruby) |
 
@@ -33,16 +33,20 @@ Every client has the same calls, named the way its language does it:
 | `search_authors`, `author`, `author_works` | Authors and their books |
 | `search_series`, `series` | Series in reading order |
 | `catalogue`, `tags`, `languages` | The most read books of a language or genre |
+| `facts`, `find_facts`, `suspects` | What book websites state, and where it looks wrong |
+| `book_url`, `author_url`, `series_url` | Addresses of pages on [shlf.bid](https://shlf.bid) |
 | `cover_url`, `photo_url` | Addresses of cover and author images (AVIF) |
 
 They retry rate limits and outages, and report failures with a status, a code and a
 message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api),
-[reference](https://shlf.bid/docs).
+[reference](https://shlf.bid/docs). AI assistants can use the
+[MCP server](https://shlf.bid/api#mcp).
 
 ## Other languages
 
-Wrote a client for another language? [Open an issue](https://github.com/tn3w/bookinfo/issues/new?title=New%20client) with a link to it, so it can
-be added as an official client here and on [shlf.bid/api](https://shlf.bid/api#clients).
+Wrote a client for another language?
+[Open an issue](https://github.com/shelf-books/bookinfo/issues/new?title=New%20client)
+with a link to it, so it can be added as an official client here and on [shlf.bid/api](https://shlf.bid/api#clients).
 
 ## Development
 

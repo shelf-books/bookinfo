@@ -86,13 +86,30 @@ type SeriesPlace struct {
 	Next     int    `json:"next"`
 }
 
+// Record is the entry of a book or an author in a library or database.
+type Record struct {
+	Source string `json:"source"` // like "ol", "wikidata" or "viaf"
+	ID     string `json:"id"`
+	URL    string `json:"url"`
+}
+
+type Amount struct {
+	Amount   string `json:"amount"`
+	Currency string `json:"currency"`
+}
+
 type Edition struct {
-	ISBN      string   `json:"isbn"`
-	Year      int      `json:"year"`
-	Publisher string   `json:"publisher"`
-	Formats   []string `json:"formats"`
-	Language  string   `json:"language"`
-	Price     string   `json:"price"`
+	ISBN       string   `json:"isbn"`
+	Year       int      `json:"year"`
+	Publisher  string   `json:"publisher"`
+	Formats    []string `json:"formats"`
+	Pages      int      `json:"pages"`
+	Language   string   `json:"language"`
+	Translator string   `json:"translator"`
+	Narrator   string   `json:"narrator"`
+	// Deprecated: use ListPrice.
+	Price     string  `json:"price"`
+	ListPrice *Amount `json:"list_price"`
 	// Cover is an Open Library cover id.
 	Cover      int    `json:"cover"`
 	Identifier string `json:"identifier"`
@@ -130,24 +147,26 @@ type Work struct {
 	Series           *SeriesPlace    `json:"series"`
 	Translators      []string        `json:"translators"`
 	Contributors     []Contributor   `json:"contributors"`
-	Identifiers      []string        `json:"identifiers"`
-	ISBNs            []string        `json:"isbns"`
-	Editions         []Edition       `json:"editions"`
-	Form             string          `json:"form"`
-	Audience         string          `json:"audience"`
-	Pages            int             `json:"pages"`
-	Words            int             `json:"words"`
-	Narration        string          `json:"narration"`
-	Pace             string          `json:"pace"`
-	Settings         []string        `json:"settings"`
-	Periods          []string        `json:"periods"`
-	Characters       []string        `json:"characters"`
-	ContentNotes     []string        `json:"content_notes"`
-	Adaptations      []Adaptation    `json:"adaptations"`
-	Related          []RelatedWork   `json:"related"`
-	Awards           []Award         `json:"awards"`
-	Links            []Link          `json:"links"`
-	Buy              []Offer         `json:"buy"`
+	// Deprecated: use Records.
+	Identifiers  []string      `json:"identifiers"`
+	Records      []Record      `json:"records"`
+	ISBNs        []string      `json:"isbns"`
+	Editions     []Edition     `json:"editions"`
+	Form         string        `json:"form"`
+	Audience     string        `json:"audience"`
+	Pages        int           `json:"pages"`
+	Words        int           `json:"words"`
+	Narration    string        `json:"narration"`
+	Pace         string        `json:"pace"`
+	Settings     []string      `json:"settings"`
+	Periods      []string      `json:"periods"`
+	Characters   []string      `json:"characters"`
+	ContentNotes []string      `json:"content_notes"`
+	Adaptations  []Adaptation  `json:"adaptations"`
+	Related      []RelatedWork `json:"related"`
+	Awards       []Award       `json:"awards"`
+	Links        []Link        `json:"links"`
+	Buy          []Offer       `json:"buy"`
 }
 
 // Suggestion is an author or a work, told apart by Kind. Language, Author and
@@ -210,8 +229,10 @@ type Author struct {
 	Translated bool     `json:"translated"`
 	Bios       []Text   `json:"bios"`
 	// Photo tells whether [Client.PhotoURL] has an image.
-	Photo            Present  `json:"photo"`
+	Photo Present `json:"photo"`
+	// Deprecated: use Records.
 	Identifiers      []string `json:"identifiers"`
+	Records          []Record `json:"records"`
 	Nationality      []string `json:"nationality"`
 	Occupations      []string `json:"occupations"`
 	Education        []string `json:"education"`
@@ -226,4 +247,54 @@ type Language struct {
 	Code  string `json:"code"`
 	Name  string `json:"name"`
 	Works int    `json:"works"`
+}
+
+type Kind string
+
+const (
+	KindWork   Kind = "work"
+	KindAuthor Kind = "author"
+	KindSeries Kind = "series"
+)
+
+type Fact struct {
+	Field  string `json:"field"`
+	Value  string `json:"value"`
+	Detail string `json:"detail"`
+	// Sites is the number of independent sites that state it, 0 for derived facts.
+	Sites int `json:"sites"`
+}
+
+// SiteRecord is one page of one book website.
+type SiteRecord struct {
+	Site string `json:"site"`
+	// ID is the site's own id.
+	ID  string `json:"id"`
+	URL string `json:"url"`
+	// Fetched is the Unix time of the last fetch.
+	Fetched int64  `json:"fetched"`
+	Facts   []Fact `json:"facts"`
+}
+
+// Facts is what book websites state about one entry of the catalogue.
+type Facts struct {
+	Kind    Kind         `json:"kind"`
+	ID      int          `json:"id"`
+	Records []SiteRecord `json:"records"`
+}
+
+type Suspect struct {
+	Kind   Kind   `json:"kind"`
+	ID     int    `json:"id"`
+	Check  string `json:"check"`
+	Detail string `json:"detail"`
+}
+
+type Suspects struct {
+	// Checks is the number of entries per check, without the filters.
+	Checks  map[string]int `json:"checks"`
+	Total   int            `json:"total"`
+	Results []Suspect      `json:"results"`
+	// Next is the Cursor of the next page, "" on the last one.
+	Next string `json:"next"`
 }

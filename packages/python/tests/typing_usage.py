@@ -15,6 +15,9 @@ def details() -> int:
     client.recommend([work.id], language="de")
     client.random(tag="fantasy", cover=True)
     client.author_works(1, sort="year", tag="fantasy", year_from=1990, limit=5)
+    client.facts("work", work.id, site="goodreads")
+    client.suspects(kind="author", limit=5)
+    client.author_url(work.authors[0], "de")
     titles = [book.title for book in client.isbns(["9780747532699"]).values()]
     if work.series is not None and work.series.next is not None:
         return work.series.next

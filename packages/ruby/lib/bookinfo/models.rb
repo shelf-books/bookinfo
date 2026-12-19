@@ -32,6 +32,8 @@ module Bookinfo
   Adaptation = Model.define(:title, medium: nil, year: nil)
   RelatedWork = Model.define(:title, relation: nil)
   SeriesPlace = Model.define(:id, :name, :position, previous: nil, next: nil)
+  Amount = Model.define(:amount, :currency)
+  Record = Model.define(:source, :id, url: nil)
   Price = Model.define(:amount, :currency, :date)
   Offer = Model.define(:store, :url, price: Price)
   LanguageTitle = Model.define(:language, :title)
@@ -42,7 +44,8 @@ module Bookinfo
   Suggestion = Model.define(:kind, :id, :label, language: nil, author: nil, year: nil)
 
   Edition = Model.define(
-    isbn: nil, year: nil, publisher: nil, formats: [].freeze, language: nil, price: nil,
+    isbn: nil, year: nil, publisher: nil, formats: [].freeze, pages: nil,
+    language: nil, translator: nil, narrator: nil, price: nil, list_price: Amount,
     cover: nil, identifier: nil
   )
 
@@ -58,8 +61,8 @@ module Bookinfo
     languages: [LanguageTitle], description: Text, translated: false, descriptions: [Text],
     titles: [Text], original_title: nil, original_language: nil, first_published: nil,
     tags: [Tag], series: SeriesPlace, translators: [].freeze, contributors: [Contributor],
-    identifiers: [].freeze, isbns: [].freeze, editions: [Edition], form: nil, audience: nil,
-    pages: nil, words: nil, narration: nil, pace: nil, settings: [].freeze,
+    identifiers: [].freeze, records: [Record], isbns: [].freeze, editions: [Edition],
+    form: nil, audience: nil, pages: nil, words: nil, narration: nil, pace: nil, settings: [].freeze,
     periods: [].freeze, characters: [].freeze, content_notes: [].freeze,
     adaptations: [Adaptation], related: [RelatedWork], awards: [Award], links: [Link],
     buy: [Offer]
@@ -70,8 +73,15 @@ module Bookinfo
     work_count: nil, names: [].freeze, legal_name: nil, born: nil, died: nil,
     birth_date: nil, death_date: nil, birthplace: nil, deathplace: nil, bio: nil,
     translated: false, bios: [Text], photo: false, identifiers: [].freeze,
+    records: [Record],
     nationality: [].freeze, occupations: [].freeze, education: [].freeze,
     writing_languages: [].freeze, influences: [].freeze, movements: [].freeze,
     awards: [Award], links: [Link]
   )
+
+  Fact = Model.define(:field, :value, :sites, detail: nil)
+  SiteRecord = Model.define(:site, :id, :url, :fetched, facts: [Fact])
+  Facts = Model.define(:kind, :id, records: [SiteRecord])
+  Suspect = Model.define(:kind, :id, :check, :detail)
+  Suspects = Model.define(:checks, :total, results: [Suspect], next: nil)
 end

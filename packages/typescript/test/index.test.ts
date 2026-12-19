@@ -31,6 +31,11 @@ test('calls build the documented url', async () => {
   await books.isbn('0-306/40615 2');
   await books.catalogue('de', { page: 2, sort: 'rating', language: undefined } as object);
   await books.suggest('tolk', { language: 'de' });
+  await books.search('dune', { limit: 250, cursor: 2500 });
+  await books.facts('work', 5, { site: 'goodreads' });
+  await books.facts('series', 5);
+  await books.findFacts('wikidata', 'author', 'Q1');
+  await books.suspects({ check: 'birth_dates', cursor: '20' });
 
   assert.deepEqual(urls, [
     `${API}/search?q=dune&tag=sci+fi&year_to=1970&cover=true`,
@@ -38,6 +43,11 @@ test('calls build the documented url', async () => {
     `${API}/isbn/0-306%2F40615%202`,
     `${API}/catalogue/de?page=2&sort=rating`,
     `${API}/suggest?q=tolk&language=de`,
+    `${API}/search?q=dune&limit=250&cursor=2500`,
+    `${API}/facts/works/5?site=goodreads`,
+    `${API}/facts/series/5`,
+    `${API}/facts/find?site=wikidata&kind=author&id=Q1`,
+    `${API}/facts/suspects?check=birth_dates&cursor=20`,
   ]);
 });
 
@@ -137,6 +147,18 @@ test('image urls follow the base url', () => {
   );
 });
 
+test('page urls name their language', () => {
+  const books = new BookInfo({ baseUrl: 'http://localhost:8080/' });
+  const book = { id: 5, language: 'en', title: 'Dune', authors: [] };
+  const author = { id: 7, name: 'Frank Herbert' };
+  const series = { id: 5, name: 'Dune', language: 'de', volumes: 6 };
+
+  assert.equal(books.bookUrl(book), 'http://localhost:8080/book/5/en');
+  assert.equal(books.authorUrl(author), 'http://localhost:8080/author/7/en');
+  assert.equal(books.authorUrl(author, 'de'), 'http://localhost:8080/author/7/de');
+  assert.equal(books.seriesUrl(series), 'http://localhost:8080/series/5/de');
+});
+
 const live = process.env['BOOKINFO_LIVE'];
 test('the real api matches the types', { skip: !live }, async () => {
   const books = new BookInfo({ baseUrl: live! });
@@ -149,4 +171,11 @@ test('the real api matches the types', { skip: !live }, async () => {
   assert.equal(series.works[1]!.position, 2);
   assert.equal((await books.catalogue('en', { limit: 1 })).length, 1);
   assert.ok((await books.tags())[0]!.works > 0);
+  assert.ok(work.records![0]!.url);
+
+  const facts = await books.facts('author', work.authors[0]!.id);
+  const record = facts.records[0]!;
+  assert.ok(record.facts[0]!.sites >= 0);
+  assert.ok((await books.findFacts(record.site, 'author', record.id)).length > 0);
+  assert.ok((await books.suspects({ limit: 1 })).results[0]!.check);
 });

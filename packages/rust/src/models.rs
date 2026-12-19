@@ -1,6 +1,7 @@
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Number;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[non_exhaustive]
@@ -148,7 +149,14 @@ pub struct Edition {
     #[serde(default)]
     pub formats: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub translator: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub narrator: Option<String>,
+    /// As printed. Prefer `list_price`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub price: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -393,6 +401,79 @@ pub struct Language {
     pub code: String,
     pub name: String,
     pub works: u32,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    #[default]
+    Work,
+    Author,
+    Series,
+}
+
+impl Kind {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Kind::Work => "work",
+            Kind::Author => "author",
+            Kind::Series => "series",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Fact {
+    pub field: String,
+    pub value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Independent sites that state it, 0 for derived facts.
+    pub sites: u32,
+}
+
+/// One page of one book website.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct SiteRecord {
+    pub site: String,
+    /// The site's own id.
+    pub id: String,
+    pub url: String,
+    /// Unix seconds of the last fetch.
+    pub fetched: u64,
+    pub facts: Vec<Fact>,
+}
+
+/// What book websites state about one entry of the catalogue.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Facts {
+    pub kind: Kind,
+    pub id: u32,
+    pub records: Vec<SiteRecord>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Suspect {
+    pub kind: Kind,
+    pub id: u32,
+    pub check: String,
+    pub detail: String,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Suspects {
+    /// Number of entries per check, without the filters.
+    pub checks: BTreeMap<String, u32>,
+    pub total: u32,
+    pub results: Vec<Suspect>,
+    /// The `cursor` of the next page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next: Option<String>,
 }
 
 /// Flattened floats only parse as [`Number`] when serde_json has arbitrary precision.

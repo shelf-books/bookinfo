@@ -26,7 +26,8 @@ module Bookinfo
       @retries = retries
     end
 
-    # Filters: language, author (id), tag, year_from, year_to, cover, limit, page.
+    # Filters: language, author (id), tag, year_from, year_to, cover, limit, page,
+    # cursor (how many books to skip, instead of page).
     def search(query = "", **options) = books("/search", q: query, **options)
 
     def suggest(query, language: nil)
@@ -72,6 +73,26 @@ module Bookinfo
     def tags(language: nil) = list(CatalogueTag, "/tags", :tags, language:)
 
     def languages = list(Language, "/languages", :languages)
+
+    # What book websites state about a :work, an :author or a :series.
+    def facts(kind, id, site: nil)
+      kinds = (kind.to_s == "series") ? kind : "#{kind}s"
+      Facts.from(get("/facts/#{kinds}/#{id}", site:))
+    end
+
+    # The entries that a book website's own id belongs to.
+    def find_facts(site, kind, id) = list(Facts, "/facts/find", site:, kind:, id:)
+
+    # Entries whose facts look wrong. Takes check, kind, limit and cursor, the next
+    # of the previous answer.
+    def suspects(**options) = Suspects.from(get("/facts/suspects", **options))
+
+    # Addresses of the pages on shlf.bid.
+    def book_url(book) = "#{@base_url}/book/#{book.id}/#{book.language}"
+
+    def author_url(author, language: "en") = "#{@base_url}/author/#{author.id}/#{language}"
+
+    def series_url(series) = "#{@base_url}/series/#{series.id}/#{series.language}"
 
     # Address of the AVIF cover in a width of 160, 320 or 640, nil without one.
     def cover_url(book, width: 320)

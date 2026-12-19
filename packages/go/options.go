@@ -34,6 +34,7 @@ type Options struct {
 	Sort     Sort
 	Limit    int
 	Page     int
+	Cursor   int // how many books to skip, instead of Page
 }
 
 func (options *Options) query() url.Values {
@@ -60,11 +61,43 @@ func (options *Options) query() url.Values {
 		"year_to":   options.YearTo,
 		"limit":     options.Limit,
 		"page":      options.Page,
+		"cursor":    options.Cursor,
 	}
 	for name, number := range numbers {
 		if number != 0 {
 			query.Set(name, strconv.Itoa(number))
 		}
+	}
+	return query
+}
+
+// SuspectOptions narrow [Client.Suspects]. Nil is the same as an empty
+// SuspectOptions.
+type SuspectOptions struct {
+	Check  string // like "birth_dates"
+	Kind   Kind   // KindWork or KindAuthor
+	Cursor string // Next of the previous answer
+	Limit  int
+}
+
+func (options *SuspectOptions) query() url.Values {
+	query := url.Values{}
+	if options == nil {
+		return query
+	}
+
+	texts := map[string]string{
+		"check":  options.Check,
+		"kind":   string(options.Kind),
+		"cursor": options.Cursor,
+	}
+	for name, text := range texts {
+		if text != "" {
+			query.Set(name, text)
+		}
+	}
+	if options.Limit != 0 {
+		query.Set("limit", strconv.Itoa(options.Limit))
 	}
 	return query
 }

@@ -45,12 +45,24 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.Works(ctx, []int{1, 2}, nil)
 	_, _ = client.ISBN(ctx, "0-306/40615 2")
 	_, _ = client.Catalogue(ctx, "de", &Options{Page: 2, Sort: SortRating})
+	_, _ = client.Catalogue(ctx, "de", &Options{Cursor: 2500})
+	_, _ = client.Facts(ctx, KindWork, 5, "goodreads")
+	_, _ = client.Facts(ctx, KindSeries, 5, "")
+	_, _ = client.FindFacts(ctx, "wikidata", KindAuthor, "Q1")
+	_, _ = client.Suspects(ctx, &SuspectOptions{Check: "birth_dates", Cursor: "20", Limit: 5})
+	_, _ = client.Suspects(ctx, nil)
 
 	expected := []string{
 		"/api/v1/search?cover=true&q=dune&tag=sci+fi&year_to=1970",
 		"/api/v1/works?ids=1%2C2",
 		"/api/v1/isbn/0-306%2F40615%202",
 		"/api/v1/catalogue/de?page=2&sort=rating",
+		"/api/v1/catalogue/de?cursor=2500",
+		"/api/v1/facts/works/5?site=goodreads",
+		"/api/v1/facts/series/5",
+		"/api/v1/facts/find?id=Q1&kind=author&site=wikidata",
+		"/api/v1/facts/suspects?check=birth_dates&cursor=20&limit=5",
+		"/api/v1/facts/suspects",
 	}
 	if !slices.Equal(*paths, expected) {
 		t.Errorf("got %q, want %q", *paths, expected)
@@ -79,6 +91,20 @@ func TestListsAndLookupsReturnTheirBooks(t *testing.T) {
 	}
 	if cover := client.CoverURL(Book{ID: 5}, 640); cover != "" {
 		t.Errorf("got %s for a book without a cover", cover)
+	}
+}
+
+func TestPageAddressesNameTheirLanguage(t *testing.T) {
+	client := New()
+	addresses := map[string]string{
+		client.BookURL(Book{ID: 5, Language: "de"}): "https://shlf.bid/book/5/de",
+		client.AuthorURL(7, "en"):                   "https://shlf.bid/author/7/en",
+		client.SeriesURL(5, "en"):                   "https://shlf.bid/series/5/en",
+	}
+	for address, expected := range addresses {
+		if address != expected {
+			t.Errorf("got %s, want %s", address, expected)
+		}
 	}
 }
 
@@ -151,8 +177,23 @@ func TestLiveAPIMatchesTheModels(t *testing.T) {
 	if err != nil || series.Works[1].Position != 2 {
 		t.Errorf("got %+v, %v", series, err)
 	}
-	if _, err := client.Author(t.Context(), work.Authors[0].ID, nil); err != nil {
-		t.Error(err)
+	author, err := client.Author(t.Context(), work.Authors[0].ID, nil)
+	if err != nil || len(author.Records) == 0 || len(work.Records) == 0 {
+		t.Errorf("got %+v, %v", author, err)
+	}
+
+	facts, err := client.Facts(t.Context(), KindAuthor, author.ID, "")
+	if err != nil || len(facts.Records) == 0 {
+		t.Fatalf("got %+v, %v", facts, err)
+	}
+	record := facts.Records[0]
+	found, err := client.FindFacts(t.Context(), record.Site, KindAuthor, record.ID)
+	if err != nil || len(found) == 0 {
+		t.Errorf("got %+v, %v", found, err)
+	}
+	suspects, err := client.Suspects(t.Context(), &SuspectOptions{Limit: 1})
+	if err != nil || len(suspects.Results) != 1 {
+		t.Errorf("got %+v, %v", suspects, err)
 	}
 }
 

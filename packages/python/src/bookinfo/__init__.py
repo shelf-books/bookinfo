@@ -13,14 +13,17 @@ from urllib.request import Request, urlopen
 from bookinfo.models import (
     Author,
     AuthorHit,
+    AuthorRef,
     Book,
     CatalogueTag,
+    Facts,
     IsbnCheck,
     IsbnMatch,
     Language,
     Series,
     SeriesHit,
     Suggestion,
+    Suspects,
     Work,
     converter,
 )
@@ -28,7 +31,7 @@ from bookinfo.models import (
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-__version__ = "3.1.0"
+__version__ = "3.2.0"
 __all__ = [
     "BookInfo",
     "BookInfoError",
@@ -38,10 +41,14 @@ __all__ = [
     "RateLimitError",
     "UnavailableError",
     "author",
+    "author_url",
     "author_works",
+    "book_url",
     "catalogue",
     "check_isbn",
     "cover_url",
+    "facts",
+    "find_facts",
     "isbn",
     "isbns",
     "languages",
@@ -52,8 +59,10 @@ __all__ = [
     "search_authors",
     "search_series",
     "series",
+    "series_url",
     "similar",
     "suggest",
+    "suspects",
     "tags",
     "work",
     "works",
@@ -69,6 +78,7 @@ MAX_RETRY_DELAY = 30
 
 T = TypeVar("T")
 Sort: TypeAlias = Literal["popular", "year", "newest", "title", "rating"]
+Kind: TypeAlias = Literal["work", "author", "series"]
 
 
 class InLanguage(TypedDict, total=False):
@@ -81,6 +91,7 @@ class Limit(TypedDict, total=False):
 
 class Paging(Limit, total=False):
     page: int | None
+    cursor: int | None
 
 
 class Filters(TypedDict, total=False):
@@ -109,6 +120,12 @@ class LimitOptions(InLanguage, Limit):
 
 class AuthorWorksOptions(InLanguage, Filters, Paging, total=False):
     sort: Sort | None
+
+
+class SuspectOptions(Limit, total=False):
+    check: str | None
+    kind: Literal["work", "author"] | None
+    cursor: str | None
 
 
 class BookInfoError(Exception):
@@ -290,6 +307,26 @@ class BookInfo:
     def languages(self) -> list[Language]:
         return self._get(list[Language], "/languages", "languages")
 
+    def facts(self, kind: Kind, entry_id: int, *, site: str | None = None) -> Facts:
+        kinds = kind if kind == "series" else f"{kind}s"
+        return self._get(Facts, f"/facts/{kinds}/{entry_id}", site=site)
+
+    def find_facts(self, site: str, kind: Kind, site_id: str) -> list[Facts]:
+        params = {"site": site, "kind": kind, "id": site_id}
+        return self._get(list[Facts], "/facts/find", "results", **params)
+
+    def suspects(self, **options: Unpack[SuspectOptions]) -> Suspects:
+        return self._get(Suspects, "/facts/suspects", **options)
+
+    def book_url(self, book: Book) -> str:
+        return f"{self.base_url}/book/{book.id}/{book.language}"
+
+    def author_url(self, author: AuthorRef, language: str = "en") -> str:
+        return f"{self.base_url}/author/{author.id}/{language}"
+
+    def series_url(self, series: Series | SeriesHit) -> str:
+        return f"{self.base_url}/series/{series.id}/{series.language}"
+
     def cover_url(self, book: Book, width: Literal[160, 320, 640] = 320) -> str | None:
         if not book.cover:
             return None
@@ -322,5 +359,11 @@ random = default_client.random
 catalogue = default_client.catalogue
 tags = default_client.tags
 languages = default_client.languages
+facts = default_client.facts
+find_facts = default_client.find_facts
+suspects = default_client.suspects
+book_url = default_client.book_url
+author_url = default_client.author_url
+series_url = default_client.series_url
 cover_url = default_client.cover_url
 photo_url = default_client.photo_url

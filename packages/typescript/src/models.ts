@@ -75,13 +75,31 @@ export interface SeriesPlace {
   next?: number;
 }
 
+/** A record of a book or an author in a library or database. */
+export interface LibraryRecord {
+  /** Like `ol`, `wikidata` or `viaf`. */
+  source: string;
+  id: string;
+  url?: string;
+}
+
+export interface Amount {
+  amount: string;
+  currency: string;
+}
+
 export interface Edition {
   isbn?: string;
   year?: number;
   publisher?: string;
   formats: string[];
+  pages?: number;
   language?: string;
+  translator?: string;
+  narrator?: string;
+  /** @deprecated Use `listPrice`. */
   price?: string;
+  listPrice?: Amount;
   /** Open Library cover id. */
   cover?: number;
   identifier?: string;
@@ -118,7 +136,9 @@ export interface Work extends Book {
   series?: SeriesPlace;
   translators?: string[];
   contributors?: Contributor[];
+  /** @deprecated Use `records`. */
   identifiers?: string[];
+  records?: LibraryRecord[];
   isbns?: string[];
   editions?: Edition[];
   form?: string;
@@ -194,7 +214,9 @@ export interface Author extends AuthorRef {
   bios?: Text[];
   /** True when `photoUrl` has an image. */
   photo?: boolean;
+  /** @deprecated Use `records`. */
   identifiers?: string[];
+  records?: LibraryRecord[];
   nationality?: string[];
   occupations?: string[];
   education?: string[];
@@ -209,4 +231,46 @@ export interface Language {
   code: string;
   name: string;
   works: number;
+}
+
+export type Kind = 'work' | 'author' | 'series';
+
+export interface Fact {
+  field: string;
+  value: string;
+  detail?: string;
+  /** Independent sites that state it, 0 for derived facts. */
+  sites: number;
+}
+
+export interface SiteRecord {
+  site: string;
+  /** The site's own id. */
+  id: string;
+  url: string;
+  /** Unix seconds of the last fetch. */
+  fetched: number;
+  facts: Fact[];
+}
+
+export interface Facts {
+  kind: Kind;
+  id: number;
+  records: SiteRecord[];
+}
+
+export interface Suspect {
+  kind: Kind;
+  id: number;
+  check: string;
+  detail: string;
+}
+
+export interface Suspects {
+  /** Number of entries per check, without the filters. */
+  checks: Record<string, number>;
+  total: number;
+  results: Suspect[];
+  /** The `cursor` of the next page. */
+  next?: string;
 }

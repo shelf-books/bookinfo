@@ -93,13 +93,30 @@ class SeriesPlace:
 
 
 @model
+class Record:
+    source: str
+    id: str
+    url: str | None
+
+
+@model
+class Amount:
+    amount: str
+    currency: str
+
+
+@model
 class Edition:
     isbn: str | None
     year: int | None
     publisher: str | None
     formats: list[str]
+    pages: int | None
     language: str | None
+    translator: str | None
+    narrator: str | None
     price: str | None
+    list_price: Amount | None
     cover: int | None
     identifier: str | None
 
@@ -139,6 +156,7 @@ class Work(Book):
     translators: list[str]
     contributors: list[Contributor]
     identifiers: list[str]
+    records: list[Record]
     isbns: list[str]
     editions: list[Edition]
     form: str | None
@@ -225,6 +243,7 @@ class Author(AuthorRef):
     bios: list[Text]
     photo: bool
     identifiers: list[str]
+    records: list[Record]
     nationality: list[str]
     occupations: list[str]
     education: list[str]
@@ -240,6 +259,46 @@ class Language:
     code: str
     name: str
     works: int
+
+
+@model
+class Fact:
+    field: str
+    value: str
+    detail: str | None
+    sites: int
+
+
+@model
+class SiteRecord:
+    site: str
+    id: str
+    url: str
+    fetched: int
+    facts: list[Fact]
+
+
+@model
+class Facts:
+    kind: Literal["work", "author", "series"]
+    id: int
+    records: list[SiteRecord]
+
+
+@model
+class Suspect:
+    kind: Literal["work", "author", "series"]
+    id: int
+    check: str
+    detail: str
+
+
+@model
+class Suspects:
+    checks: dict[str, int]
+    total: int
+    results: list[Suspect]
+    next: str | None
 
 
 @cache

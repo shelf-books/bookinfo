@@ -41,6 +41,35 @@ class TestBookinfo < Minitest::Test
     ], @paths
   end
 
+  def test_facts_build_the_documented_url
+    facts = {kind: "work", id: 5, records: []}
+    suspects = {checks: {birth_dates: 1}, total: 1, results: [], next: "20"}
+    client = serve([200, facts], [200, facts], [200, {results: [facts]}], [200, suspects])
+
+    client.facts(:work, 5, site: "goodreads")
+    client.facts(:series, 5)
+    assert_equal 5, client.find_facts("wikidata", :author, "Q1").first.id
+    assert_equal "20", client.suspects(check: "birth_dates", cursor: "0").next
+
+    assert_equal [
+      "/api/v1/facts/works/5?site=goodreads",
+      "/api/v1/facts/series/5",
+      "/api/v1/facts/find?site=wikidata&kind=author&id=Q1",
+      "/api/v1/facts/suspects?check=birth_dates&cursor=0"
+    ], @paths
+  end
+
+  def test_page_addresses_name_their_language
+    client = Bookinfo::Client.new
+    author = Bookinfo::AuthorRef.new(id: 7, name: "Frank Herbert")
+    series = Bookinfo::SeriesHit.new(id: 5, name: "Dune", language: "de", volumes: 6)
+
+    assert_equal "https://shlf.bid/book/5/en", client.book_url(Bookinfo::Book.from(DUNE))
+    assert_equal "https://shlf.bid/author/7/en", client.author_url(author)
+    assert_equal "https://shlf.bid/author/7/de", client.author_url(author, language: "de")
+    assert_equal "https://shlf.bid/series/5/de", client.series_url(series)
+  end
+
   def test_lists_and_lookups_return_their_books
     match = {isbn: "9780441172719", book: DUNE}
     client = serve([200, {results: [match]}], [200, match])
@@ -124,6 +153,11 @@ class TestBookinfo < Minitest::Test
     assert_equal "J. K. Rowling", client.author(work.authors.first.id).name
     assert_equal 2, client.series(work.series.id).works[1].position
     refute_empty client.tags
+    refute_empty work.records
+
+    record = client.facts(:author, work.authors.first.id).records.first
+    refute_empty client.find_facts(record.site, :author, record.id)
+    assert_equal 1, client.suspects(limit: 1).results.size
     assert_respond_to Bookinfo, :search
   end
 end

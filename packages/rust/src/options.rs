@@ -1,3 +1,5 @@
+use crate::Kind;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Sort {
     Popular,
@@ -60,9 +62,38 @@ impl Options<'_> {
             ("page", number(self.page)),
             ("cursor", number(self.cursor)),
         ];
-        pairs
-            .into_iter()
-            .filter_map(|(name, value)| Some((name, value?)))
-            .collect()
+        given(pairs)
     }
+}
+
+/// Narrows [`Client::suspects`](crate::Client::suspects).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SuspectOptions<'a> {
+    /// Like `birth_dates`.
+    pub check: Option<&'a str>,
+    /// Only works or only authors.
+    pub kind: Option<Kind>,
+    pub limit: Option<u32>,
+    /// `next` of the previous answer.
+    pub cursor: Option<&'a str>,
+}
+
+impl SuspectOptions<'_> {
+    pub(crate) fn query(&self) -> Vec<(&'static str, String)> {
+        given([
+            ("check", self.check.map(str::to_string)),
+            ("kind", self.kind.map(|kind| kind.name().to_string())),
+            ("limit", self.limit.map(|limit| limit.to_string())),
+            ("cursor", self.cursor.map(str::to_string)),
+        ])
+    }
+}
+
+fn given<const N: usize>(
+    pairs: [(&'static str, Option<String>); N],
+) -> Vec<(&'static str, String)> {
+    pairs
+        .into_iter()
+        .filter_map(|(name, value)| Some((name, value?)))
+        .collect()
 }

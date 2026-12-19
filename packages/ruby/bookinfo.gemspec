@@ -5,7 +5,7 @@ Gem::Specification.new do |spec|
   spec.version = Bookinfo::VERSION
   spec.authors = ["tn3w"]
   spec.summary = "Client for a free book API: books, authors, series and ISBNs"
-  spec.homepage = "https://github.com/tn3w/bookinfo"
+  spec.homepage = "https://github.com/shelf-books/bookinfo"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"
   spec.files = Dir["lib/**/*.rb", "README.md", "LICENSE"]

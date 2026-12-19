@@ -44,11 +44,18 @@ await bookinfo.authorWorks(23919, { sort: 'year' });
 
 await bookinfo.searchSeries('discworld', { language: 'en' });
 await bookinfo.series(82563); // its works in reading order
+
+await bookinfo.facts('work', 82563, { site: 'goodreads' }); // what book websites state
+await bookinfo.findFacts('wikidata', 'author', 'Q34660'); // entries behind a site's own id
+await bookinfo.suspects({ check: 'birth_dates' }); // entries whose facts look wrong
+
+bookinfo.bookUrl(book); // pages on shlf.bid, also authorUrl and seriesUrl
 ```
 
 `search`, `catalogue`, `authorWorks` and `random` take the filters `author` (id), `tag`
 (slug from `tags()`), `yearFrom`, `yearTo` and `cover`. `search`, `catalogue` and `authorWorks` return
-up to 250 books per `page` with `limit`. Most calls take a `language`. Values the API does
+up to 250 books per `page` with `limit`. A `cursor`, the number of books to skip, replaces
+`page` and goes past the first 2,500 in `catalogue` and `authorWorks`. Most calls take a `language`. Values the API does
 not know are missing.
 
 ## Errors

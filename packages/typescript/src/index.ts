@@ -2,13 +2,17 @@ import { BookInfoError } from './error.ts';
 import type {
   Author,
   AuthorHit,
+  AuthorRef,
   Book,
   CatalogueTag,
+  Facts,
   IsbnCheck,
+  Kind,
   Language,
   Series,
   SeriesHit,
   Suggestion,
+  Suspects,
   Work,
 } from './models.ts';
 
@@ -35,6 +39,8 @@ export interface LimitOptions extends RequestOptions {
 
 export interface PageOptions extends LimitOptions {
   page?: number | undefined;
+  /** How many books to skip, instead of `page`. */
+  cursor?: number | undefined;
 }
 
 export interface Filters {
@@ -58,6 +64,19 @@ export interface CatalogueOptions extends PageOptions, Filters {
 
 export interface AuthorWorksOptions extends LanguageOptions, PageOptions, Filters {
   sort?: Sort | undefined;
+}
+
+export interface FactsOptions extends RequestOptions {
+  /** Only this site, like `goodreads` or `wikidata`. */
+  site?: string | undefined;
+}
+
+export interface SuspectOptions extends LimitOptions {
+  /** Only this check, like `birth_dates`. */
+  check?: string | undefined;
+  kind?: 'work' | 'author' | undefined;
+  /** `next` of the previous answer. */
+  cursor?: string | undefined;
 }
 
 export interface ClientOptions {
@@ -221,6 +240,39 @@ export class BookInfo {
 
   async languages(options: RequestOptions = {}): Promise<Language[]> {
     return (await this.#get('/languages', options)).languages;
+  }
+
+  /** What book websites state about a work, an author or a series. */
+  facts(kind: Kind, id: number, options: FactsOptions = {}): Promise<Facts> {
+    const kinds = kind === 'series' ? kind : `${kind}s`;
+    return this.#get(`/facts/${kinds}/${id}`, options);
+  }
+
+  /** The entries that a book website's own id belongs to. */
+  async findFacts(
+    site: string,
+    kind: Kind,
+    id: string,
+    options: RequestOptions = {},
+  ): Promise<Facts[]> {
+    return (await this.#get('/facts/find', options, { site, kind, id })).results;
+  }
+
+  /** Entries whose facts look wrong. */
+  suspects(options: SuspectOptions = {}): Promise<Suspects> {
+    return this.#get('/facts/suspects', options);
+  }
+
+  bookUrl(book: Book): string {
+    return `${this.#baseUrl}/book/${book.id}/${book.language}`;
+  }
+
+  authorUrl(author: AuthorRef, language = 'en'): string {
+    return `${this.#baseUrl}/author/${author.id}/${language}`;
+  }
+
+  seriesUrl(series: Series | SeriesHit): string {
+    return `${this.#baseUrl}/series/${series.id}/${series.language}`;
   }
 
   coverUrl(book: Book, width: 160 | 320 | 640 = 320): string | undefined {

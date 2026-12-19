@@ -53,7 +53,8 @@ bookinfo.languages()
 | `author`, `tag` | Author id, slug from `tags()` |
 | `year_from`, `year_to` | First published between these years |
 | `cover` | `True` for books with a cover, `False` for books without |
-| `limit`, `page` | Up to 250 books per page |
+| `limit`, `page` | Up to 250 books per page, and the first 2,500 books |
+| `cursor` | How many books to skip instead of `page`, to go further than 2,500 in `catalogue` and `author_works` |
 | `sort` | `popular`, `year`, `newest`, `title` or `rating`, in `catalogue` and `author_works` |
 
 Options set to `None` are ignored, so optional filters can be passed straight through.
@@ -80,9 +81,24 @@ check = bookinfo.check_isbn("0-306-40615-2")
 check.valid, check.isbn13  # True, "9780306406157"
 ```
 
-## Images
+## Facts from book websites
 
 ```python
+facts = bookinfo.facts("work", 82563, site="goodreads")  # what each site states
+facts.records[0].url
+facts.records[0].facts[0].sites  # how many sites agree
+
+bookinfo.find_facts("wikidata", "author", "Q34660")  # entries behind a site's own id
+bookinfo.suspects(check="birth_dates", limit=50).results  # facts that look wrong
+```
+
+## Pages and images
+
+```python
+bookinfo.book_url(book)  # page of the book on shlf.bid, in its language
+bookinfo.author_url(author, "de")
+bookinfo.series_url(series)
+
 bookinfo.cover_url(book, width=640)  # 160, 320 or 640, None without a cover
 bookinfo.photo_url(author)  # 96 or 192, None without a photo
 ```
@@ -128,15 +144,15 @@ books.search("foundation")
 - `paginate` and `more` are gone: ask for up to 250 books with `limit`, then use `page`.
 - `isbn()` returns the book itself, `isbns()` a dictionary.
 - `cover_url` and `photo_url` take a book or an author instead of ids.
-- `book.url`, `book.covers` and `author.photos` are gone: a page is
-  `https://shlf.bid/book/{id}/{language}`.
+- `book.url`, `book.covers` and `author.photos` are gone: use `book_url`, `cover_url` and
+  `photo_url`.
 - `edition.format` became the list `edition.formats`, `author.works` became
   `author.work_count`.
 - Python 3.10 or newer.
 
 ## Example app
 
-[examples/flask_app](https://github.com/tn3w/bookinfo/tree/main/packages/python/examples/flask_app)
+[examples/flask_app](https://github.com/shelf-books/bookinfo/tree/main/packages/python/examples/flask_app)
 is a small book browser:
 
 ```sh

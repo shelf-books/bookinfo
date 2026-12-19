@@ -43,11 +43,18 @@ Bookinfo.author_works(author.id, sort: :year)
 
 series = Bookinfo.search_series("discworld", language: "en").first
 Bookinfo.series(series.id).works.each { |volume| puts volume.title }
+
+Bookinfo.facts(:work, 82563, site: "goodreads") # what book websites state
+Bookinfo.find_facts("wikidata", :author, "Q34660") # entries behind a site's own id
+Bookinfo.suspects(check: "birth_dates") # entries whose facts look wrong
+
+Bookinfo.book_url(book) # pages on shlf.bid, also author_url and series_url
 ```
 
 `search`, `catalogue`, `author_works` and `random` take the filters `author` (id), `tag`
 (slug from `tags`), `year_from`, `year_to` and `cover`. `search`, `catalogue` and `author_works` return
-up to 250 books per `page` with `limit`. Most calls take a `language`. Results are `Data`
+up to 250 books per `page` with `limit`. A `cursor`, the number of books to skip, replaces
+`page` and goes past the first 2,500 in `catalogue` and `author_works`. Most calls take a `language`. Results are `Data`
 objects. Unknown values are `nil`, unknown lists are empty.
 
 ## Errors

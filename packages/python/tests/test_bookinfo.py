@@ -9,7 +9,7 @@ import pytest
 
 import bookinfo
 from bookinfo import BookInfo, BookInfoError
-from bookinfo.models import AuthorHit, Book, converter
+from bookinfo.models import AuthorHit, Book, SeriesHit, converter
 
 
 class Reply(io.BytesIO):
@@ -84,6 +84,23 @@ API = "https://shlf.bid/api/v1"
         (
             lambda: bookinfo.catalogue("de", page=2, sort="rating"),
             f"{API}/catalogue/de?page=2&sort=rating",
+        ),
+        (
+            lambda: bookinfo.search("dune", limit=250, cursor=2500),
+            f"{API}/search?q=dune&limit=250&cursor=2500",
+        ),
+        (
+            lambda: bookinfo.facts("work", 5, site="goodreads"),
+            f"{API}/facts/works/5?site=goodreads",
+        ),
+        (lambda: bookinfo.facts("series", 5), f"{API}/facts/series/5"),
+        (
+            lambda: bookinfo.find_facts("wikidata", "author", "Q1"),
+            f"{API}/facts/find?site=wikidata&kind=author&id=Q1",
+        ),
+        (
+            lambda: bookinfo.suspects(check="birth_dates", cursor="20"),
+            f"{API}/facts/suspects?check=birth_dates&cursor=20",
         ),
         (
             lambda: bookinfo.suggest("tolk", language="de"),
@@ -230,6 +247,18 @@ def test_image_links_follow_the_base_url():
     assert bookinfo.cover_url(converter(Book)(work_json(5))) is None
 
 
+def test_page_links_name_their_language():
+    client = BookInfo("http://localhost:8080/")
+    book = converter(Book)(work_json(5))
+    author = converter(AuthorHit)({"id": 7, "name": "Frank Herbert"})
+    series = converter(SeriesHit)({"id": 5, "name": "Dune", "language": "de"})
+
+    assert client.book_url(book) == "http://localhost:8080/book/5/en"
+    assert client.author_url(author) == "http://localhost:8080/author/7/en"
+    assert client.author_url(author, "de") == "http://localhost:8080/author/7/de"
+    assert client.series_url(series) == "http://localhost:8080/series/5/de"
+
+
 def test_compressed_answers_are_unpacked(server):
     body = gzip.compress(json.dumps({"languages": []}).encode())
     server.replies = [Reply(body, {"Content-Encoding": "gzip"})]
@@ -263,3 +292,9 @@ def test_live_api_matches_the_models(monkeypatch):
     assert work.title == book.title
     assert work.authors[0].name == "J. K. Rowling"
     assert [volume.position for volume in series.works][:2] == [1, 2]
+    assert work.records[0].url and author.records[0].source
+
+    record = client.facts("author", author.id).records[0]
+    assert record.facts[0].sites >= 0
+    assert client.find_facts(record.site, "author", record.id)
+    assert client.suspects(limit=1).results[0].check

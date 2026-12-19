@@ -1,11 +1,11 @@
 [package]
 name = "bookinfo"
-version = "1.3.0"
+version = "2.0.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Client for a free book API: books, authors, series and ISBNs"
 license = "MIT"
-repository = "https://github.com/tn3w/bookinfo"
+repository = "https://github.com/shelf-books/bookinfo"
 readme = "README.md"
 keywords = ["books", "isbn", "openlibrary", "api-client", "shlf"]
 categories = ["api-bindings"]

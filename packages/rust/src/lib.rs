@@ -10,6 +10,6 @@ mod options;
 pub use client::Client;
 pub use error::Error;
 pub use models::*;
-pub use options::{Options, Sort};
+pub use options::{Options, Sort, SuspectOptions};
 
 pub type Result<T> = std::result::Result<T, Error>;

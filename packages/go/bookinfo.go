@@ -17,7 +17,7 @@ import (
 
 const (
 	defaultBaseURL = "https://shlf.bid"
-	userAgent      = "bookinfo-go/1.0.0"
+	userAgent      = "bookinfo-go/1.1.0"
 )
 
 // Client calls the API. Use [New] to create one. It is safe for concurrent use.
@@ -167,6 +167,45 @@ func (c *Client) Tags(ctx context.Context, options *Options) ([]CatalogueTag, er
 func (c *Client) Languages(ctx context.Context) ([]Language, error) {
 	answer, err := get[struct{ Languages []Language }](ctx, c, "/languages", nil)
 	return answer.Languages, err
+}
+
+// Facts returns what book websites state about an entry. An empty site stands for
+// every site.
+func (c *Client) Facts(ctx context.Context, kind Kind, id int, site string) (Facts, error) {
+	kinds := map[Kind]string{KindWork: "works", KindAuthor: "authors", KindSeries: "series"}
+	query := url.Values{}
+	if site != "" {
+		query.Set("site", site)
+	}
+	return get[Facts](ctx, c, fmt.Sprintf("/facts/%s/%d", kinds[kind], id), query)
+}
+
+// FindFacts returns the entries that a book website's own id belongs to.
+func (c *Client) FindFacts(
+	ctx context.Context, site string, kind Kind, siteID string,
+) ([]Facts, error) {
+	query := url.Values{"site": {site}, "kind": {string(kind)}, "id": {siteID}}
+	return list[Facts](ctx, c, "/facts/find", query)
+}
+
+// Suspects returns entries whose facts look wrong.
+func (c *Client) Suspects(ctx context.Context, options *SuspectOptions) (Suspects, error) {
+	return get[Suspects](ctx, c, "/facts/suspects", options.query())
+}
+
+// BookURL returns the address of the page of a book in its language.
+func (c *Client) BookURL(book Book) string {
+	return fmt.Sprintf("%s/book/%d/%s", c.BaseURL, book.ID, book.Language)
+}
+
+// AuthorURL returns the address of the page of an author in a language like "en".
+func (c *Client) AuthorURL(authorID int, language string) string {
+	return fmt.Sprintf("%s/author/%d/%s", c.BaseURL, authorID, language)
+}
+
+// SeriesURL returns the address of the page of a series in a language like "en".
+func (c *Client) SeriesURL(seriesID int, language string) string {
+	return fmt.Sprintf("%s/series/%d/%s", c.BaseURL, seriesID, language)
 }
 
 // CoverURL returns the address of an AVIF cover 160, 320 or 640 pixels wide, or
