@@ -38,6 +38,20 @@ export interface CatalogueTag extends Tag {
   works: number;
 }
 
+/** A tag in the catalogue of one language. */
+export interface TagLanguage {
+  code: string;
+  label: string;
+  works: number;
+}
+
+export interface TagDetails {
+  slug: string;
+  category: string;
+  /** Most used first. */
+  languages: TagLanguage[];
+}
+
 export interface Contributor {
   role: string;
   name: string;
@@ -113,6 +127,8 @@ export interface Price {
 
 export interface Offer {
   store: string;
+  /** ISO 3166 code of the country it sells in, like `US`. */
+  country?: string;
   url: string;
   price?: Price;
 }

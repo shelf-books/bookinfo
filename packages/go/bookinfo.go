@@ -17,7 +17,7 @@ import (
 
 const (
 	defaultBaseURL = "https://shlf.bid"
-	userAgent      = "bookinfo-go/1.1.0"
+	userAgent      = "bookinfo-go/1.2.0"
 )
 
 // Client calls the API. Use [New] to create one. It is safe for concurrent use.
@@ -58,7 +58,7 @@ func (c *Client) Work(ctx context.Context, id int, options *Options) (Work, erro
 	return get[Work](ctx, c, fmt.Sprintf("/works/%d", id), options.query())
 }
 
-// Works returns up to 50 books and skips unknown ids. It uses Language.
+// Works returns up to 100 books and skips unknown ids. It uses Language.
 func (c *Client) Works(ctx context.Context, ids []int, options *Options) ([]Book, error) {
 	parameters := options.query()
 	parameters.Set("ids", joined(ids))
@@ -89,7 +89,7 @@ func (c *Client) ISBN(ctx context.Context, isbn string) (Book, error) {
 	return answer.Book, err
 }
 
-// ISBNs returns the books behind up to 50 ISBNs by ISBN-13. Unknown and invalid
+// ISBNs returns the books behind up to 100 ISBNs by ISBN-13. Unknown and invalid
 // ones are missing from the map.
 func (c *Client) ISBNs(ctx context.Context, isbns []string) (map[string]Book, error) {
 	type match struct {
@@ -161,6 +161,11 @@ func (c *Client) Catalogue(
 func (c *Client) Tags(ctx context.Context, options *Options) ([]CatalogueTag, error) {
 	answer, err := get[struct{ Tags []CatalogueTag }](ctx, c, "/tags", options.query())
 	return answer.Tags, err
+}
+
+// Tag returns the label of a tag and its number of books in every language.
+func (c *Client) Tag(ctx context.Context, slug string) (TagDetails, error) {
+	return get[TagDetails](ctx, c, "/tags/"+url.PathEscape(slug), nil)
 }
 
 // Languages returns every language with its number of books.

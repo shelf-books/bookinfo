@@ -31,7 +31,7 @@ work.editions[0].publisher
 work.pages, work.characters, work.awards
 
 bookinfo.work(82563, language="de").title  # "Harry Potter und der Stein der Weisen"
-bookinfo.works([82563, 82537])  # up to 50 books at once
+bookinfo.works([82563, 82537])  # up to 100 books at once
 bookinfo.similar(82563, limit=5)  # books like this one
 bookinfo.recommend([82563, 27482])  # books like all of these, up to 10
 bookinfo.random(tag="fantasy", cover=True)
@@ -44,6 +44,7 @@ bookinfo.search("dune", tag="science-fiction", year_to=1970, limit=100)
 bookinfo.catalogue("de", tag="fantasy", sort="rating")  # most read books of a language
 bookinfo.suggest("tolk")  # autocomplete: authors and books
 bookinfo.tags()  # genres and topics with book counts
+bookinfo.tag("fantasy")  # its label and book count in every language
 bookinfo.languages()
 ```
 

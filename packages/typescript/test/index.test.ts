@@ -31,6 +31,7 @@ test('calls build the documented url', async () => {
   await books.isbn('0-306/40615 2');
   await books.catalogue('de', { page: 2, sort: 'rating', language: undefined } as object);
   await books.suggest('tolk', { language: 'de' });
+  await books.tag('sci fi');
   await books.search('dune', { limit: 250, cursor: 2500 });
   await books.facts('work', 5, { site: 'goodreads' });
   await books.facts('series', 5);
@@ -43,6 +44,7 @@ test('calls build the documented url', async () => {
     `${API}/isbn/0-306%2F40615%202`,
     `${API}/catalogue/de?page=2&sort=rating`,
     `${API}/suggest?q=tolk&language=de`,
+    `${API}/tags/sci%20fi`,
     `${API}/search?q=dune&limit=250&cursor=2500`,
     `${API}/facts/works/5?site=goodreads`,
     `${API}/facts/series/5`,
@@ -171,6 +173,7 @@ test('the real api matches the types', { skip: !live }, async () => {
   assert.equal(series.works[1]!.position, 2);
   assert.equal((await books.catalogue('en', { limit: 1 })).length, 1);
   assert.ok((await books.tags())[0]!.works > 0);
+  assert.ok((await books.tag('fantasy')).languages[0]!.works > 0);
   assert.ok(work.records![0]!.url);
 
   const facts = await books.facts('author', work.authors[0]!.id);

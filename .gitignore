@@ -4,6 +4,8 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+.gradle/
+.kotlin/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/

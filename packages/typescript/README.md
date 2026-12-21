@@ -25,7 +25,7 @@ for (const { year, title } of await bookinfo.search('dune', { yearTo: 1970, limi
 
 ```ts
 await bookinfo.work(82563, { language: 'de' }); // everything known about a book
-await bookinfo.works([82563, 82537]); // up to 50 books at once
+await bookinfo.works([82563, 82537]); // up to 100 books at once
 await bookinfo.similar(82563);
 await bookinfo.recommend([82563, 27482]); // books like all of these, up to 10
 await bookinfo.random({ tag: 'fantasy', cover: true });
@@ -33,6 +33,7 @@ await bookinfo.random({ tag: 'fantasy', cover: true });
 await bookinfo.catalogue('en', { tag: 'fantasy', sort: 'rating' }); // most read books
 await bookinfo.suggest('tolk'); // autocomplete: authors and books
 await bookinfo.tags();
+await bookinfo.tag('fantasy'); // its label and book count in every language
 await bookinfo.languages();
 
 await bookinfo.isbns(['9780747532699']); // Map of ISBN-13 to book, known ones only

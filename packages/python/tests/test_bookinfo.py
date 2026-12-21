@@ -94,6 +94,7 @@ API = "https://shlf.bid/api/v1"
             f"{API}/facts/works/5?site=goodreads",
         ),
         (lambda: bookinfo.facts("series", 5), f"{API}/facts/series/5"),
+        (lambda: bookinfo.tag("sci fi"), f"{API}/tags/sci%20fi"),
         (
             lambda: bookinfo.find_facts("wikidata", "author", "Q1"),
             f"{API}/facts/find?site=wikidata&kind=author&id=Q1",
@@ -288,6 +289,7 @@ def test_live_api_matches_the_models(monkeypatch):
     assert len(client.catalogue("en", limit=1)) == 1 and client.languages()
     assert client.suggest("harry") and book.cover is True
     assert author.name == "J. K. Rowling" and client.tags()[0].works > 0
+    assert client.tag("fantasy").languages[0].works > 0
 
     assert work.title == book.title
     assert work.authors[0].name == "J. K. Rowling"

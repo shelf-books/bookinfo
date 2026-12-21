@@ -36,8 +36,13 @@ fn serve(replies: Vec<String>) -> (Client, Paths) {
 #[test]
 fn calls_build_the_documented_url() {
     let empty = reply(200, r#"{"results": []}"#);
-    let (client, paths) =
-        serve(vec![empty.clone(), empty.clone(), empty, reply(404, "")]);
+    let (client, paths) = serve(vec![
+        empty.clone(),
+        empty.clone(),
+        empty,
+        reply(404, ""),
+        reply(404, ""),
+    ]);
 
     let options = Options {
         tag: Some("sci fi"),
@@ -54,12 +59,14 @@ fn calls_build_the_documented_url() {
     };
     client.catalogue("de", options).unwrap();
     client.isbn("0-306/40615 2").unwrap_err();
+    client.tag("sci fi").unwrap_err();
 
     let expected = [
         "/api/v1/search?q=dune&tag=sci%20fi&year_to=1970&cover=true",
         "/api/v1/works?ids=1%2C2",
         "/api/v1/catalogue/de?sort=rating&page=2",
         "/api/v1/isbn/0-306%2F40615%202",
+        "/api/v1/tags/sci%20fi",
     ];
     assert_eq!(*paths.lock().unwrap(), expected);
 }
@@ -206,6 +213,8 @@ fn live_api_matches_the_models() {
 
     assert!(book.cover && author.name == "J. K. Rowling");
     assert_eq!(series.works[1].position, 2);
+
+    assert_eq!(client.tag("fantasy").unwrap().category, "genre");
 
     let facts = client.facts(Kind::Author, author.id, None).unwrap();
     let record = &facts.records[0];

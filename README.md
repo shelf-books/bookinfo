@@ -10,6 +10,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key, no 
 | Go | `go get github.com/shelf-books/bookinfo/packages/go` | [packages/go](packages/go) |
 | Rust | `cargo add bookinfo` | [packages/rust](packages/rust) |
 | Ruby | `gem install bookinfo` | [packages/ruby](packages/ruby) |
+| Kotlin, Android | Soon on Maven Central | [packages/kotlin](packages/kotlin) |
 
 ```python
 import bookinfo
@@ -32,19 +33,28 @@ Every client has the same calls, named the way its language does it:
 | `isbn`, `isbns`, `check_isbn` | Books by ISBN, and ISBN validation and conversion |
 | `search_authors`, `author`, `author_works` | Authors and their books |
 | `search_series`, `series` | Series in reading order |
-| `catalogue`, `tags`, `languages` | The most read books of a language or genre |
+| `catalogue`, `tags`, `tag`, `languages` | The most read books of a language or genre |
 | `facts`, `find_facts`, `suspects` | What book websites state, and where it looks wrong |
 | `book_url`, `author_url`, `series_url` | Addresses of pages on [shlf.bid](https://shlf.bid) |
 | `cover_url`, `photo_url` | Addresses of cover and author images (AVIF) |
 
 They retry rate limits and outages, and report failures with a status, a code and a
 message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api),
-[reference](https://shlf.bid/docs). AI assistants can use the
-[MCP server](https://shlf.bid/api#mcp).
+[reference](https://shlf.bid/docs).
+
 
 [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-5a48c6de-ba6e-4e22-9f15-0bbbeb5e1551?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-5a48c6de-ba6e-4e22-9f15-0bbbeb5e1551%26entityType%3Dcollection%26workspaceId%3D8bf4b341-2878-4e2b-8e35-98ef9a6a3bb6)
 
 Every request of the API, also as [postman.json](postman.json) to import.
+
+AI assistants can use the free MCP server `https://shlf.bid/mcp`, no login:
+
+[![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=shelf&config=eyJ1cmwiOiJodHRwczovL3NobGYuYmlkL21jcCJ9)
+[![Add to VS Code](https://img.shields.io/badge/VS_Code-Add_MCP_server-0098FF)](https://vscode.dev/redirect/mcp/install?name=shelf&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fshlf.bid%2Fmcp%22%7D)
+
+```sh
+claude mcp add --transport http shelf https://shlf.bid/mcp
+```
 
 ## Other languages
 

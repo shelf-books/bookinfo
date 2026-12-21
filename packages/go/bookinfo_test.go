@@ -46,6 +46,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.ISBN(ctx, "0-306/40615 2")
 	_, _ = client.Catalogue(ctx, "de", &Options{Page: 2, Sort: SortRating})
 	_, _ = client.Catalogue(ctx, "de", &Options{Cursor: 2500})
+	_, _ = client.Tag(ctx, "sci fi")
 	_, _ = client.Facts(ctx, KindWork, 5, "goodreads")
 	_, _ = client.Facts(ctx, KindSeries, 5, "")
 	_, _ = client.FindFacts(ctx, "wikidata", KindAuthor, "Q1")
@@ -58,6 +59,7 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 		"/api/v1/isbn/0-306%2F40615%202",
 		"/api/v1/catalogue/de?page=2&sort=rating",
 		"/api/v1/catalogue/de?cursor=2500",
+		"/api/v1/tags/sci%20fi",
 		"/api/v1/facts/works/5?site=goodreads",
 		"/api/v1/facts/series/5",
 		"/api/v1/facts/find?id=Q1&kind=author&site=wikidata",

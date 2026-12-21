@@ -24,7 +24,7 @@ end
 
 ```ruby
 Bookinfo.work(82563, language: "de") # everything known about a book
-Bookinfo.works([82563, 82537]) # up to 50 books at once
+Bookinfo.works([82563, 82537]) # up to 100 books at once
 Bookinfo.similar(82563)
 Bookinfo.recommend([82563, 27482]) # books like all of these, up to 10
 Bookinfo.random(tag: "fantasy", cover: true)
@@ -32,6 +32,7 @@ Bookinfo.random(tag: "fantasy", cover: true)
 Bookinfo.catalogue("en", tag: "fantasy", sort: :rating) # most read books
 Bookinfo.suggest("tolk") # autocomplete: authors and books
 Bookinfo.tags
+Bookinfo.tag("fantasy") # its label and book count in every language
 Bookinfo.languages
 
 Bookinfo.isbns(["9780747532699"]) # hash of ISBN-13 to book, known ones only

@@ -52,6 +52,20 @@ class CatalogueTag(Tag):
 
 
 @model
+class TagLanguage:
+    code: str
+    label: str
+    works: int
+
+
+@model
+class TagDetails:
+    slug: str
+    category: str
+    languages: list[TagLanguage]
+
+
+@model
 class Contributor:
     role: str
     name: str
@@ -131,6 +145,7 @@ class Price:
 @model
 class Offer:
     store: str
+    country: str | None
     url: str
     price: Price | None
 

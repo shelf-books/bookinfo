@@ -26,18 +26,21 @@ class TestBookinfo < Minitest::Test
   def teardown = @thread&.kill
 
   def test_calls_build_the_documented_url
-    client = serve(*[[200, {results: []}]] * 3, [200, {valid: false}])
+    tag = {slug: "sci fi", category: "genre", languages: [{code: "en", label: "x", works: 1}]}
+    client = serve(*[[200, {results: []}]] * 3, [200, {valid: false}], [200, tag])
 
     client.search("dune", tag: "sci fi", year_to: 1970, cover: false, language: nil)
     client.works([1, 2])
     client.catalogue("de", page: 2, sort: :rating)
     client.check_isbn("0-306/40615 2")
+    assert_equal "en", client.tag("sci fi").languages.first.code
 
     assert_equal [
       "/api/v1/search?q=dune&tag=sci+fi&year_to=1970&cover=false",
       "/api/v1/works?ids=1%2C2",
       "/api/v1/catalogue/de?page=2&sort=rating",
-      "/api/v1/isbn/0-306%2F40615%202/check"
+      "/api/v1/isbn/0-306%2F40615%202/check",
+      "/api/v1/tags/sci%20fi"
     ], @paths
   end
 
@@ -153,6 +156,7 @@ class TestBookinfo < Minitest::Test
     assert_equal "J. K. Rowling", client.author(work.authors.first.id).name
     assert_equal 2, client.series(work.series.id).works[1].position
     refute_empty client.tags
+    refute_empty client.tag("fantasy").languages
     refute_empty work.records
 
     record = client.facts(:author, work.authors.first.id).records.first

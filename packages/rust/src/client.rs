@@ -1,7 +1,8 @@
 use crate::http::{self, Attempt, USER_AGENT};
 use crate::{
     Author, AuthorHit, Book, CatalogueTag, Error, Facts, IsbnCheck, Kind, Language,
-    Options, Result, Series, SeriesHit, Suggestion, SuspectOptions, Suspects, Work,
+    Options, Result, Series, SeriesHit, Suggestion, SuspectOptions, Suspects, TagDetails,
+    Work,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -101,7 +102,7 @@ impl Client {
         self.get(&format!("works/{id}"), &[], options)
     }
 
-    /// Up to 50 books, skipping unknown ids. Uses `language`.
+    /// Up to 100 books, skipping unknown ids. Uses `language`.
     pub fn works(&self, ids: &[u32], options: Options<'_>) -> Result<Vec<Book>> {
         self.list("works", &[("ids", &joined(ids))], options)
     }
@@ -128,7 +129,7 @@ impl Client {
         Ok(found.book)
     }
 
-    /// The books behind up to 50 ISBNs by ISBN-13. Unknown and invalid ones are
+    /// The books behind up to 100 ISBNs by ISBN-13. Unknown and invalid ones are
     /// missing from the map.
     pub fn isbns(&self, isbns: &[&str]) -> Result<HashMap<String, Book>> {
         let isbns = isbns.join(",");
@@ -188,6 +189,11 @@ impl Client {
     pub fn tags(&self, options: Options<'_>) -> Result<Vec<CatalogueTag>> {
         let found: Tags = self.get("tags", &[], options)?;
         Ok(found.tags)
+    }
+
+    /// The label of a tag and its number of books in every language.
+    pub fn tag(&self, slug: &str) -> Result<TagDetails> {
+        self.get(&format!("tags/{}", segment(slug)), &[], Options::default())
     }
 
     /// Every language with its number of books.

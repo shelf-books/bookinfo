@@ -72,6 +72,9 @@ module Bookinfo
 
     def tags(language: nil) = list(CatalogueTag, "/tags", :tags, language:)
 
+    # A tag with its label and number of books in every language.
+    def tag(slug) = TagDetails.from(get("/tags/#{escape(slug)}"))
+
     def languages = list(Language, "/languages", :languages)
 
     # What book websites state about a :work, an :author or a :series.

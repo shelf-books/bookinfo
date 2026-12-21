@@ -24,6 +24,7 @@ from bookinfo.models import (
     SeriesHit,
     Suggestion,
     Suspects,
+    TagDetails,
     Work,
     converter,
 )
@@ -31,7 +32,7 @@ from bookinfo.models import (
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-__version__ = "3.2.0"
+__version__ = "3.3.0"
 __all__ = [
     "BookInfo",
     "BookInfoError",
@@ -63,6 +64,7 @@ __all__ = [
     "similar",
     "suggest",
     "suspects",
+    "tag",
     "tags",
     "work",
     "works",
@@ -304,6 +306,9 @@ class BookInfo:
     def tags(self, **options: Unpack[InLanguage]) -> list[CatalogueTag]:
         return self._get(list[CatalogueTag], "/tags", "tags", **options)
 
+    def tag(self, slug: str) -> TagDetails:
+        return self._get(TagDetails, f"/tags/{quote(slug, safe='')}")
+
     def languages(self) -> list[Language]:
         return self._get(list[Language], "/languages", "languages")
 
@@ -358,6 +363,7 @@ recommend = default_client.recommend
 random = default_client.random
 catalogue = default_client.catalogue
 tags = default_client.tags
+tag = default_client.tag
 languages = default_client.languages
 facts = default_client.facts
 find_facts = default_client.find_facts

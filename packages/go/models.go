@@ -49,6 +49,20 @@ type CatalogueTag struct {
 	Works    int    `json:"works"`
 }
 
+// TagLanguage is a tag in the catalogue of one language.
+type TagLanguage struct {
+	Code  string `json:"code"`
+	Label string `json:"label"`
+	Works int    `json:"works"`
+}
+
+// TagDetails is a tag in every catalogue, most used first.
+type TagDetails struct {
+	Slug      string        `json:"slug"`
+	Category  string        `json:"category"`
+	Languages []TagLanguage `json:"languages"`
+}
+
 type Contributor struct {
 	Role string `json:"role"`
 	Name string `json:"name"`
@@ -121,10 +135,12 @@ type Price struct {
 	Date     string `json:"date"`
 }
 
+// Offer is a store that sells a book, with the ISO 3166 code of its country.
 type Offer struct {
-	Store string `json:"store"`
-	URL   string `json:"url"`
-	Price *Price `json:"price"`
+	Store   string `json:"store"`
+	Country string `json:"country"`
+	URL     string `json:"url"`
+	Price   *Price `json:"price"`
 }
 
 type LanguageTitle struct {

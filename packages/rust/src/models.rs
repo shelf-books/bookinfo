@@ -69,6 +69,24 @@ pub struct CatalogueTag {
     pub works: u32,
 }
 
+/// A tag in the catalogue of one language.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct TagLanguage {
+    pub code: String,
+    pub label: String,
+    pub works: u32,
+}
+
+/// A tag in every catalogue, most used first.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct TagDetails {
+    pub slug: String,
+    pub category: String,
+    pub languages: Vec<TagLanguage>,
+}
+
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct Contributor {
@@ -187,6 +205,9 @@ pub struct Price {
 #[non_exhaustive]
 pub struct Offer {
     pub store: String,
+    /// ISO 3166 code of the country it sells in, like `US`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
     pub url: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub price: Option<Price>,

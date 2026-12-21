@@ -13,6 +13,7 @@ import type {
   SeriesHit,
   Suggestion,
   Suspects,
+  TagDetails,
   Work,
 } from './models.ts';
 
@@ -236,6 +237,11 @@ export class BookInfo {
 
   async tags(options: LanguageOptions = {}): Promise<CatalogueTag[]> {
     return (await this.#get('/tags', options)).tags;
+  }
+
+  /** A tag with its label and number of books in every language. */
+  tag(slug: string, options: RequestOptions = {}): Promise<TagDetails> {
+    return this.#get(`/tags/${encodeURIComponent(slug)}`, options);
   }
 
   async languages(options: RequestOptions = {}): Promise<Language[]> {
