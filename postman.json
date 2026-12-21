@@ -1,0 +1,1686 @@
+{
+  "item": [
+    {
+      "name": "Works",
+      "description": "Books: search, details, batches, similar books and recommendations",
+      "item": [
+        {
+          "id": "ce3481c5-588c-4c60-b7af-6f77d4869300",
+          "name": "Search books",
+          "request": {
+            "name": "Search books",
+            "description": {
+              "content": "Ranked search over titles and authors in every catalogue, tolerant of typos; an ISBN finds its book. Filters narrow the matches. Without `q` the most read works that match the filters: with `language` from the whole catalogue, otherwise from the 25,000 most read of each, catalogue by catalogue. Reaches the 2500 best matches.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "search"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Title, author or ISBN",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "dune"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Books per page, 1-250",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works by this author id",
+                    "type": "text/plain"
+                  },
+                  "key": "author",
+                  "value": "23919"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "type": "text/plain"
+                  },
+                  "key": "tag",
+                  "value": "fantasy"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or after this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_from",
+                  "value": "1990"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or before this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_to",
+                  "value": "1999"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "true: only works with a cover, false: only without",
+                    "type": "text/plain"
+                  },
+                  "key": "cover",
+                  "value": "true"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "7256eb96-397f-4d0a-b157-be10c41212a7",
+          "name": "Autocomplete",
+          "request": {
+            "name": "Autocomplete",
+            "description": {
+              "content": "Up to 2 matching authors and 6 works for a search box. With `language`, only works of that catalogue.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "suggest"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Typed text",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "harry"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "3a20f848-0df8-47b5-b235-38a9b3ff495d",
+          "name": "Several works at once",
+          "request": {
+            "name": "Several works at once",
+            "description": {
+              "content": "Summaries of up to 100 works in the order asked; old ids follow their move, unknown ids are listed in `missing`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "works"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Comma separated work ids, 1-100",
+                    "type": "text/plain"
+                  },
+                  "key": "ids",
+                  "value": "82563,893414"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "974b4e76-5d61-4aba-a63f-41cca2db1e1c",
+          "name": "Get a work",
+          "request": {
+            "name": "Get a work",
+            "description": {
+              "content": "One book with every language it has, description, tags, series with previous and next volume, editions, contributors and, when known, details like page count, audience, setting, characters, adaptations and awards. Old ids answer 301. A `language` the book is not available in answers 404.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "works",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "82563",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Work id. Ids of merged works still answer, with a 301 to the current one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "8ada8e41-576b-4574-9958-e84aac7ccec5",
+          "name": "Similar works",
+          "request": {
+            "name": "Similar works",
+            "description": {
+              "content": "Most read books of the work's language ranked by weighted tag similarity and popularity; one per author, never the work's own author.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "similar",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of books, 1-50",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "12"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "82563",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Work id. Ids of merged works still answer, with a 301 to the current one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "61dc0e27-28b5-48c8-88a3-a4845cfc06f6",
+          "name": "Recommendations from several books",
+          "request": {
+            "name": "Recommendations from several books",
+            "description": {
+              "content": "Merges the similar books of up to 10 seed works by reciprocal rank, so books close to several seeds lead; seeds themselves are left out, one book per author.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "recommend"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Comma separated seed work ids, 1-10",
+                    "type": "text/plain"
+                  },
+                  "key": "ids",
+                  "value": "82563,893414"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of books, 1-50",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "12"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "d7d83d2d-7dd4-4b70-9406-25805fd4aec8",
+          "name": "A random popular book",
+          "request": {
+            "name": "A random popular book",
+            "description": {
+              "content": "One work drawn from the most read of a catalogue (a random catalogue without `language`), matching the filters. Not cached.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "random"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works by this author id",
+                    "type": "text/plain"
+                  },
+                  "key": "author",
+                  "value": "23919"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "type": "text/plain"
+                  },
+                  "key": "tag",
+                  "value": "fantasy"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or after this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_from",
+                  "value": "1990"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or before this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_to",
+                  "value": "1999"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "true: only works with a cover, false: only without",
+                    "type": "text/plain"
+                  },
+                  "key": "cover",
+                  "value": "true"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authors",
+      "description": "Authors and their works",
+      "item": [
+        {
+          "id": "f38ec9d8-d589-4c85-b55a-b6a66071b504",
+          "name": "Search authors",
+          "request": {
+            "name": "Search authors",
+            "description": {
+              "content": "Authors whose names start with every word of `q`, best known first.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "authors"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Author name",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "herbert"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of results, 1-20",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "5"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "b4c55ac0-1145-4b43-8583-2d1484ba0eac",
+          "name": "Get an author",
+          "request": {
+            "name": "Get an author",
+            "description": {
+              "content": "Name (in `language` where that catalogue has it), dates, other names, bio, authority ids, photo and number of works. A bio written in another language is machine translated into `language` (default `en`) where a translation exists, with `translated` true. Alias numbers join one author. Facts from Shelf's own research fill gaps: pseudonyms join `names` marked `(pseudonym)`, a bio in the requested language, `bios` in other languages, and `birth_date`, `birthplace`, `death_date`, `deathplace`, `nationality`, `occupations`, `education`, `influences`, `movements`, `awards` and `links` when known.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "authors",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "23919",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Author id, as in `authors` of a book",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c7650879-a73e-471b-a141-8364243b3825",
+          "name": "An author's works",
+          "request": {
+            "name": "An author's works",
+            "description": {
+              "content": "Work summaries of an author, those with an edition in `language` first. `total` counts all that match the filters, and `cursor` walks to the last one.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "authors",
+                ":id",
+                "works"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Order of the books (This can only be one of popular,year,newest,title,rating)",
+                    "type": "text/plain"
+                  },
+                  "key": "sort",
+                  "value": "popular"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Books per page, 1-250",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works by this author id",
+                    "type": "text/plain"
+                  },
+                  "key": "author",
+                  "value": "23919"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "type": "text/plain"
+                  },
+                  "key": "tag",
+                  "value": "fantasy"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or after this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_from",
+                  "value": "1990"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or before this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_to",
+                  "value": "1999"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "true: only works with a cover, false: only without",
+                    "type": "text/plain"
+                  },
+                  "key": "cover",
+                  "value": "true"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "23919",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Author id, as in `authors` of a book",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Series",
+      "description": "Series in reading order",
+      "item": [
+        {
+          "id": "43a92765-622d-4009-baaa-513d7cd7d516",
+          "name": "Search series",
+          "request": {
+            "name": "Search series",
+            "description": {
+              "content": "Series of the books matching `q`. With `language`, named and counted in that catalogue.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "series"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Series or book title",
+                    "type": "text/plain"
+                  },
+                  "key": "q",
+                  "value": "harry potter"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of results, 1-20",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "5"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "e3a6eac4-cbeb-45c2-848c-637cfa346442",
+          "name": "Get a series",
+          "request": {
+            "name": "Get a series",
+            "description": {
+              "content": "Volumes in reading order with their summaries, gaps filled from other catalogues. The id is the work id of the first volume (any volume's id works too).",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "series",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "82563",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Work id. Ids of merged works still answer, with a 301 to the current one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "ISBN",
+      "description": "ISBN lookup, validation and conversion",
+      "item": [
+        {
+          "id": "e9d769d4-9ce9-4ba4-b273-1cc642888196",
+          "name": "Look up several ISBNs",
+          "request": {
+            "name": "Look up several ISBNs",
+            "description": {
+              "content": "Up to 100 ISBN-10 or ISBN-13 (hyphens and spaces allowed).",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "isbn"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Comma separated ISBNs, 1-100",
+                    "type": "text/plain"
+                  },
+                  "key": "isbns",
+                  "value": "9780747532699,9780441172719"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "5f57abf2-a83f-46ed-ade7-86eb4e5e3986",
+          "name": "Look up an ISBN",
+          "request": {
+            "name": "Look up an ISBN",
+            "description": {
+              "content": "The work an ISBN-10 or ISBN-13 belongs to.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "isbn",
+                ":isbn"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "9780747532699",
+                  "key": "isbn",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) ISBN-10 or ISBN-13, hyphens allowed",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "79777fbe-25cd-482e-87a7-2612a42b81ca",
+          "name": "Validate and convert an ISBN",
+          "request": {
+            "name": "Validate and convert an ISBN",
+            "description": {
+              "content": "Checks the check digit and gives both forms; `isbn10` only exists for 978 ISBNs. Works for any ISBN, in the catalogue or not.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "isbn",
+                ":isbn",
+                "check"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "0-306-40615-2",
+                  "key": "isbn",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) ISBN-10 or ISBN-13, hyphens allowed",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalogue",
+      "description": "Languages, tags and popular works",
+      "item": [
+        {
+          "id": "5f4a69b6-43b1-445c-b941-3ca568144dc9",
+          "name": "List catalogues",
+          "request": {
+            "name": "List catalogues",
+            "description": {
+              "content": "Every catalogue language, largest first.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "languages"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c43e7bc7-db16-421a-906d-27c98af33b56",
+          "name": "List tags",
+          "request": {
+            "name": "List tags",
+            "description": {
+              "content": "Every tag (genre, topic, audience, form, accolade) of a catalogue with its localized label and how many works carry it, most used first. Use the slug as `tag` filter.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "tags"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "type": "text/plain"
+                  },
+                  "key": "language",
+                  "value": "en"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "0513813b-ac63-4684-8c28-4be8e14a8c6d",
+          "name": "Get a tag",
+          "request": {
+            "name": "Get a tag",
+            "description": {
+              "content": "A tag with its localized label and how many works carry it in every catalogue, most used first. List its books with `/api/v1/catalogue/{language}?tag=`.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "tags",
+                ":slug"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "fantasy",
+                  "key": "slug",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Tag slug like `fantasy`",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "8b43b9bc-4adc-40da-b419-37458e68f622",
+          "name": "Popular works in a language",
+          "request": {
+            "name": "Popular works in a language",
+            "description": {
+              "content": "Every work of a catalogue, most read first. Filters narrow the whole catalogue (e.g. fantasy: `tag=fantasy`) and `total` counts all matches. Walk the list with `cursor`. Another `sort` orders the 2500 most read matches.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "catalogue",
+                ":language"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Order of the books (This can only be one of popular,year,newest,title,rating)",
+                    "type": "text/plain"
+                  },
+                  "key": "sort",
+                  "value": "popular"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Books per page, 1-250",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works by this author id",
+                    "type": "text/plain"
+                  },
+                  "key": "author",
+                  "value": "23919"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "type": "text/plain"
+                  },
+                  "key": "tag",
+                  "value": "fantasy"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or after this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_from",
+                  "value": "1990"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works first published in or before this year",
+                    "type": "text/plain"
+                  },
+                  "key": "year_to",
+                  "value": "1999"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "true: only works with a cover, false: only without",
+                    "type": "text/plain"
+                  },
+                  "key": "cover",
+                  "value": "true"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "de",
+                  "key": "language",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Catalogue code",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Covers",
+      "description": "AVIF images",
+      "item": [
+        {
+          "id": "aa9048ad-3b5a-4cd8-9bee-70d5cc621a8d",
+          "name": "Book cover, 2:3",
+          "request": {
+            "name": "Book cover, 2:3",
+            "description": {
+              "content": "Cached for a year; images that readers replaced for an hour.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "book",
+                ":id",
+                ":language",
+                "{{width}}.avif"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "82563",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Work id. Ids of merged works still answer, with a 301 to the current one",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "en",
+                  "key": "language",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Catalogue code",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "ad3e2295-a09b-4239-ae9b-be93f5074227",
+          "name": "Author photo, square",
+          "request": {
+            "name": "Author photo, square",
+            "description": {
+              "content": "Cached for a year; images that readers replaced for an hour.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "author",
+                ":id",
+                "192.avif"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "23919",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Author id, as in `authors` of a book",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Facts",
+      "description": "What book websites state, as crawled daily. Also downloadable whole at https://dl.shlf.bid/crawl/",
+      "item": [
+        {
+          "id": "0b585f67-e35e-47a2-913c-84ce28512656",
+          "name": "Facts from book websites",
+          "request": {
+            "name": "Facts from book websites",
+            "description": {
+              "content": "What each crawled book website states about a work, author or series: the site's own id and address, when it was fetched, and every fact with `sites`, the number of independent sites that agree. Facts named `conflict` mark values the sites disagree on. Raw, before reader edits.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "facts",
+                ":kind",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only this site: A book website as the crawler names it, like `goodreads`, `hardcover`, `wikidata`, `fantlab` or `isfdb`",
+                    "type": "text/plain"
+                  },
+                  "key": "site",
+                  "value": "goodreads"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "works",
+                  "key": "kind",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required)  (This can only be one of works,authors,series)",
+                    "type": "text/plain"
+                  }
+                },
+                {
+                  "type": "any",
+                  "value": "82563",
+                  "key": "id",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Work id. Ids of merged works still answer, with a 301 to the current one",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "cff90fb2-dec5-431c-8fbd-e6b6c26488d6",
+          "name": "Find the entry of a site's id",
+          "request": {
+            "name": "Find the entry of a site's id",
+            "description": {
+              "content": "Which works, authors or series of the catalogue a book website's own id belongs to, with what that site states about each.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "facts",
+                "find"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) A book website as the crawler names it, like `goodreads`, `hardcover`, `wikidata`, `fantlab` or `isfdb`",
+                    "type": "text/plain"
+                  },
+                  "key": "site",
+                  "value": "goodreads"
+                },
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) Kind of the site's entry (This can only be one of work,author,series)",
+                    "type": "text/plain"
+                  },
+                  "key": "kind",
+                  "value": "work"
+                },
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) The site's own id, as in its addresses",
+                    "type": "text/plain"
+                  },
+                  "key": "id",
+                  "value": "3"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "02630087-a213-48cd-bd2f-6d591730e45d",
+          "name": "Entries whose facts look wrong",
+          "request": {
+            "name": "Entries whose facts look wrong",
+            "description": {
+              "content": "Works and authors whose facts from book websites contradict each other or look broken, found when the crawler last wrote its facts. A hint for editors, not proof. Reader edits made since then are not considered.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "facts",
+                "suspects"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only this check: `birth_dates` and `death_dates` (records disagree by two years or more), `died_before_born`, `award_before_publication`, `original_title_is_series`, `shared_record` (one record on several entries) or `broken_text` (This can only be one of birth_dates,death_dates,died_before_born,award_before_publication,original_title_is_series,shared_record,broken_text)",
+                    "type": "text/plain"
+                  },
+                  "key": "check",
+                  "value": "birth_dates"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only works or only authors (This can only be one of work,author)",
+                    "type": "text/plain"
+                  },
+                  "key": "kind",
+                  "value": "author"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "The `next` of the last answer, to go on from there",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "string"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Entries per page, 1-250",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "20"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://shlf.bid"
+    },
+    {
+      "key": "width",
+      "value": "320"
+    }
+  ],
+  "info": {
+    "_postman_id": "128528c1-ebee-422a-971a-809f03d12649",
+    "name": "Shelf Book Catalogue",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": {
+      "content": "Free JSON book API behind shlf.bid: millions of works in 30+ languages, authors, series, ISBNs, tags, covers, similar books and recommendations.\n\n**No API key, no sign-up.** Requests need no `Authorization` header; one that is sent is ignored.\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install bookinfo` | [PyPI](https://pypi.org/project/bookinfo/) |\n| JavaScript, TypeScript | `npm install bookinfo-client` | [npm](https://www.npmjs.com/package/bookinfo-client) |\n| Go | `go get github.com/shelf-books/bookinfo/packages/go` | [pkg.go.dev](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go) |\n| Rust | `cargo add bookinfo` | [crates.io](https://crates.io/crates/bookinfo) |\n| Ruby | `gem install bookinfo` | [RubyGems](https://rubygems.org/gems/bookinfo) |\n\n```python\nimport bookinfo\n\nbook = bookinfo.isbn(\"978-0-7475-3269-9\")\nprint(book.title, book.year)\n\nfor book in bookinfo.search(\"dune\", year_to=1970):\n    print(book.title, bookinfo.cover_url(book, width=640))\n```\n\nThey have one call per operation below, typed results and automatic retries. Examples for every language: [shlf.bid/api](https://shlf.bid/api#clients), source: [shelf-books/bookinfo](https://github.com/shelf-books/bookinfo).\n\n**Wrote a client for another language?** [Open an issue on shelf-books/bookinfo](https://github.com/shelf-books/bookinfo/issues/new?title=New%20client) with a link to it, so it can be added as an official client and documented here.\n\n## Conventions\n\n**Rate limit:** up to 1,000 requests every 10 seconds per IP address. Clients that exceed it get HTTP 429 (`rate_limited`); wait and retry, honouring `Retry-After` when present.\n\n**CORS:** `/api/v1/*`, `/openapi.json` and the images send `Access-Control-Allow-Origin: *`, so browser apps can call them directly.\n\n**Caching:** successful answers are public for an hour (`max-age=3600, s-maxage=3600`) with an `ETag` that changes with the data; send it as `If-None-Match` to get an empty 304 while nothing changed. Errors and `/api/v1/random` are `no-store`.\n\n**Shape:** fields without a value are left out. Ids are stable: works have one id for all language editions, series the work id of their first volume. Ids of merged works and authors answer 301 to the current one.\n\n**Corrections** that readers send and Shelf accepts are in every answer within about an hour. Books that readers added have ids from 4000000000 on until the next catalogue gives them a lasting one, and their page is the one `/book/{id}/{language}` leads to.\n\n**Links** follow from the ids: a book's page is `https://shlf.bid/book/{id}/{language}`, an author's `https://shlf.bid/author/{id}`, a series' `https://shlf.bid/series/{id}/{language}`. Images add `/{width}.avif` to the page of a book with `cover` or an author with `photo`.\n\n**Lists:** `limit` sets the size of a page and has its own range per endpoint, named in its description and in the error. `more` says whether another page follows and `next` is its `cursor`. Catalogues in the default order and the works of an author can be walked to the end with `cursor`; `page` (numbers 1-50), searches and other orders reach the first 2500 books.\n\n**Errors** look like `{\"error\":{\"code\":\"\u2026\",\"message\":\"\u2026\"}}`: `invalid_parameter` 400, `not_found` 404, `rate_limited` 429, `unavailable` 503 (catalogue loading).\n\n**Status:** [uptime, response times and traffic](https://status.shlf.bid/).",
+      "type": "text/plain"
+    }
+  }
+}

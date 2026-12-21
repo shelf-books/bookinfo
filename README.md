@@ -42,6 +42,12 @@ message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api
 [reference](https://shlf.bid/docs). AI assistants can use the
 [MCP server](https://shlf.bid/api#mcp).
 
+To try every request of the API in [Postman](https://www.postman.com/), choose Import and paste:
+
+```
+https://raw.githubusercontent.com/shelf-books/bookinfo/main/postman.json
+```
+
 ## Other languages
 
 Wrote a client for another language?
