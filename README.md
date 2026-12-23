@@ -10,7 +10,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key, no 
 | Go | `go get github.com/shelf-books/bookinfo/packages/go` | [packages/go](packages/go) |
 | Rust | `cargo add bookinfo` | [packages/rust](packages/rust) |
 | Ruby | `gem install bookinfo` | [packages/ruby](packages/ruby) |
-| Kotlin, Android | Soon on Maven Central | [packages/kotlin](packages/kotlin) |
+| Kotlin, Android | `implementation("bid.shlf:bookinfo:1.0.0")` | [packages/kotlin](packages/kotlin) |
 
 ```python
 import bookinfo
