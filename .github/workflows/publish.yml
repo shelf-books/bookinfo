@@ -121,6 +121,7 @@ jobs:
         with:
           gradle-version: 9.9.3
       - run: grep -q "^version = \"${GITHUB_REF_NAME##*/v}\"" build.gradle.kts
+      - run: grep -rq "VERSION = \"${GITHUB_REF_NAME##*/v}\"" src/main
       - run: gradle test
       - run: gradle publishToMavenCentral
         env:

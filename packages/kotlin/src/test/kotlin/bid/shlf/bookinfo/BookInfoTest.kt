@@ -1,8 +1,16 @@
 package bid.shlf.bookinfo
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.zip.GZIPOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -10,16 +18,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-private const val DUNE =
-    """{"id": 5, "language": "en", "title": "Dune", "authors": [], "cover": true}"""
+private const val BOOK =
+    """{"id": 5, "language": "en", "title": "Glass Tide", "authors": [], "cover": true}"""
 
 class BookInfoTest {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+    private val address = "http://127.0.0.1:${server.address.port}/"
     private val paths = mutableListOf<String>()
 
-    private fun serve(vararg replies: Pair<Int, String>): BookInfo {
+    private fun serve(
+        vararg replies: Pair<Int, String>,
+        http: OkHttpClient = OkHttpClient(),
+    ): BookInfo {
         server.createContext("/") { exchange ->
             val (status, body) = replies[paths.size.coerceAtMost(replies.lastIndex)]
             paths += exchange.requestURI.toString()
@@ -29,8 +42,11 @@ class BookInfoTest {
             GZIPOutputStream(exchange.responseBody).use { it.write(body.toByteArray()) }
         }
         server.start()
-        return BookInfo("http://127.0.0.1:${server.address.port}/")
+        return BookInfo(http, address)
     }
+
+    private fun clientWith(interceptor: Interceptor) =
+        OkHttpClient.Builder().addInterceptor(interceptor).build()
 
     @AfterTest
     fun stop() = server.stop(0)
@@ -39,7 +55,7 @@ class BookInfoTest {
     fun `calls build the documented url`() = runBlocking {
         val client = serve(200 to """{"results": []}""")
 
-        client.search("dune", Filters(tag = "sci fi", yearTo = 1970, cover = false))
+        client.search("glass tide", Filters(tag = "sci fi", yearTo = 1970, cover = false))
         client.works(listOf(1, 2))
         client.catalogue("de", sort = Sort.RATING, page = 2)
         client.authorWorks(7, Filters(yearFrom = 1960), language = "de", cursor = 2500)
@@ -51,7 +67,7 @@ class BookInfoTest {
         assertFailsWith<BookInfoException> { client.facts(Kind.WORK, 5, "goodreads") }
 
         val expected = listOf(
-            "/search?q=dune&tag=sci+fi&year_to=1970&cover=false",
+            "/search?q=glass%20tide&tag=sci%20fi&year_to=1970&cover=false",
             "/works?ids=1%2C2",
             "/catalogue/de?sort=rating&page=2",
             "/authors/7/works?year_from=1960&language=de&cursor=2500",
@@ -68,23 +84,26 @@ class BookInfoTest {
     @Test
     fun `addresses name their language`() = runBlocking {
         val client = BookInfo()
-        val book = serve(200 to DUNE).random()
+        val book = serve(200 to BOOK).random()
 
         assertEquals("https://shlf.bid/book/5/en", client.bookUrl(book))
         assertEquals("https://shlf.bid/book/5/en/640.avif", client.coverUrl(book, 640))
         assertNull(client.coverUrl(book.copy(cover = false)))
         assertEquals("https://shlf.bid/author/7/de", client.authorUrl(7, "de"))
         assertEquals("https://shlf.bid/series/5/en", client.seriesUrl(5))
-        assertNull(client.photoUrl(AuthorHit(7, "Frank Herbert", 20)))
+        assertNull(client.photoUrl(AuthorHit(7, "Mara Quill", 20)))
     }
 
     @Test
     fun `missing fields are null or empty and new ones ignored`() = runBlocking {
-        val body = DUNE.dropLast(1) +
-            """, "original_title": "Dune", "editions": [{"isbn": "1"}], "new": 1}"""
+        val body = BOOK.dropLast(1) +
+            """, "original_title": "Glastid", "pages": "320",
+                "editions": [{"isbn": 1, "formats": null}], "new": {"a": [1]}}"""
         val work = serve(200 to body).work(5)
 
-        assertEquals("Dune", work.originalTitle)
+        assertEquals("Glastid", work.originalTitle)
+        assertEquals(320, work.pages)
+        assertEquals("1", work.editions.single().isbn)
         assertNull(work.year)
         assertTrue(work.awards.isEmpty() && work.editions.single().formats.isEmpty())
     }
@@ -111,18 +130,86 @@ class BookInfoTest {
     }
 
     @Test
-    fun `unreachable servers are network errors`() = runBlocking {
-        val client = BookInfo("http://127.0.0.1:1", retries = 0)
+    fun `lost connections are retried`() = runBlocking {
+        var attempts = 0
+        val http = clientWith { chain ->
+            attempts++
+            chain.proceed(chain.request())
+        }
+        val client = BookInfo(http, "http://127.0.0.1:1", retries = 1)
 
         val error = assertFailsWith<BookInfoException> { client.languages() }
 
         assertEquals(0 to "network_error", error.status to error.code)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun `failures of the own client are reported at once`() = runBlocking {
+        val offline = IOException("offline")
+        var attempts = 0
+        val http = clientWith {
+            attempts++
+            throw offline
+        }
+        val client = serve(200 to BOOK, http = http)
+
+        val error = assertFailsWith<BookInfoException> { client.work(5) }
+
+        assertSame(offline, error.cause)
+        assertEquals(1, attempts)
+        assertTrue(paths.isEmpty())
+    }
+
+    @Test
+    fun `the own client sets the user agent`() = runBlocking {
+        val agents = mutableListOf<String>()
+        server.createContext("/") { exchange ->
+            agents += exchange.requestHeaders["User-Agent"].orEmpty()
+            exchange.sendResponseHeaders(404, -1)
+        }
+        server.start()
+        val http = clientWith { chain ->
+            val request = chain.request().newBuilder().header("User-Agent", "App")
+            chain.proceed(request.build())
+        }
+
+        listOf(BookInfo(http, address), BookInfo(baseUrl = address)).forEach { client ->
+            assertFailsWith<BookInfoException> { client.languages() }
+        }
+
+        assertEquals(listOf("App", "bookinfo-kotlin/1.0.0"), agents)
+    }
+
+    @Test
+    fun `cancelling stops the call before and while it is answered`() = runBlocking {
+        val http = OkHttpClient()
+        val stop = CountDownLatch(1)
+        server.executor = Executors.newCachedThreadPool()
+        server.createContext("/api/v1/languages") { stop.await() }
+        server.createContext("/api/v1/random") { exchange ->
+            exchange.sendResponseHeaders(200, 100)
+            exchange.responseBody.write('{'.code)
+            exchange.responseBody.flush()
+            stop.await()
+        }
+        server.start()
+        val client = BookInfo(http, address)
+
+        val calls = listOf<suspend () -> Any>({ client.languages() }, { client.random() })
+        calls.forEach { call ->
+            assertFailsWith<TimeoutCancellationException> { withTimeout(500) { call() } }
+            withTimeout(2_000) {
+                while (http.dispatcher.runningCallsCount() > 0) delay(10)
+            }
+        }
+        stop.countDown()
     }
 
     @Test
     fun `the real api matches the models`() = runBlocking {
         val address = System.getenv("BOOKINFO_LIVE") ?: return@runBlocking
-        val client = BookInfo(address)
+        val client = BookInfo(baseUrl = address)
 
         val book = client.isbn("978-0-7475-3269-9")
         val work = client.work(book.id)

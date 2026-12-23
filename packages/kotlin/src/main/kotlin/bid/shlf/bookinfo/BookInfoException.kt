@@ -2,7 +2,7 @@ package bid.shlf.bookinfo
 
 /**
  * A failed request, with the HTTP [status] and the API's [code], like `not_found`.
- * The status is 0 when the server could not be reached.
+ * The status is 0 when no answer arrived. Then [cause] is the original `IOException`.
  */
 class BookInfoException(
     val status: Int,

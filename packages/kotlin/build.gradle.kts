@@ -14,8 +14,9 @@ repositories {
 }
 
 dependencies {
-    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    api("com.squareup.okhttp3:okhttp:5.5.1")
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     testImplementation(kotlin("test"))
 }
 
@@ -23,6 +24,7 @@ kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
         allWarningsAsErrors = true
+        freeCompilerArgs.add("-Xjdk-release=11")
     }
 }
 
@@ -51,11 +53,13 @@ mavenPublishing {
         developers {
             developer {
                 id = "tn3w"
+                name = "tn3w"
                 url = "https://github.com/tn3w"
             }
         }
         scm {
             url = "https://github.com/shelf-books/bookinfo"
+            connection = "scm:git:https://github.com/shelf-books/bookinfo.git"
         }
     }
 }

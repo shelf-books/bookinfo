@@ -291,9 +291,13 @@ data class Fact(
     val sites: Int,
 )
 
-/** [id] is the site's own id, [fetched] the time of the last fetch in Unix seconds. */
+/**
+ * One page of a site about a [kind], which can also be the author or series of a work.
+ * [id] is the site's own id, [fetched] the time of the last fetch in Unix seconds.
+ */
 @Serializable
 data class SiteRecord(
+    val kind: Kind,
     val site: String,
     val id: String,
     val url: String,

@@ -25,7 +25,24 @@ suspend fun main() {
 ```
 
 It runs on Java 11 and Android 8 or newer, and needs the `INTERNET` permission on Android.
-Its dependencies are `kotlinx-coroutines-core` and `kotlinx-serialization-json`.
+It builds on OkHttp, `kotlinx-coroutines-core` and `kotlinx-serialization-json`.
+
+## Your own OkHttpClient
+
+```kotlin
+val http = OkHttpClient.Builder()
+    .callTimeout(30.seconds)
+    .addInterceptor { chain ->
+        val request = chain.request().newBuilder().header("User-Agent", "MyApp/1.0")
+        chain.proceed(request.build())
+    }
+    .build()
+
+val client = BookInfo(http)
+```
+
+Every request goes through it, with its interceptors, timeouts, cache and proxy. Calls are
+safe on the main thread, and cancelling the coroutine cancels the request.
 
 ## Calls
 
@@ -67,14 +84,16 @@ unknown lists are empty.
 
 ```kotlin
 try {
-    client.isbn("0000000000")
+    client.isbn("9780000000002")
 } catch (error: BookInfoException) {
     if (error.code == "not_found") println("No such book")
 }
 ```
 
-The status is 0 when the server could not be reached. Rate limits, outages and network
-failures are retried twice. `BookInfo(timeout = 30.seconds, retries = 5)` changes that.
+The status is 0 when no answer arrived, and `cause` is then the original `IOException`,
+also one thrown by your interceptor. Rate limits, outages and lost connections are retried
+twice, `BookInfo(retries = 5)` changes that. Other failures, like timeouts, are reported
+at once.
 
 ## License
 
