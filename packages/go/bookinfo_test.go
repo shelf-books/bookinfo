@@ -52,19 +52,35 @@ func TestCallsBuildTheDocumentedURL(t *testing.T) {
 	_, _ = client.FindFacts(ctx, "wikidata", KindAuthor, "Q1")
 	_, _ = client.Suspects(ctx, &SuspectOptions{Check: "birth_dates", Cursor: "20", Limit: 5})
 	_, _ = client.Suspects(ctx, nil)
+	_, _ = client.Similar(ctx, 4, &Options{Limit: 3})
+	_, _ = client.Random(ctx, &Options{Cover: WithoutCover})
+	_, _ = client.CheckISBN(ctx, "0-306")
+	_, _ = client.FindWorks(ctx, "ol:OL1W", nil)
+	_, _ = client.Editions(ctx, 5, &Options{Language: "de", Cursor: 20})
+	_, _ = client.Authors(ctx, []int{1, 2})
+	_, _ = client.FindAuthors(ctx, "ol:OL1A")
+	_, _ = client.Changes(ctx, time.Unix(1766500000, 0), &Options{Limit: 250})
 
 	expected := []string{
 		"/api/v1/search?cover=true&q=dune&tag=sci+fi&year_to=1970",
 		"/api/v1/works?ids=1%2C2",
 		"/api/v1/isbn/0-306%2F40615%202",
-		"/api/v1/catalogue/de?page=2&sort=rating",
-		"/api/v1/catalogue/de?cursor=2500",
-		"/api/v1/tags/sci%20fi",
-		"/api/v1/facts/works/5?site=goodreads",
+		"/api/v1/search?language=de&page=2&sort=rating",
+		"/api/v1/search?cursor=2500&language=de",
+		"/api/v1/tags?slug=sci+fi",
+		"/api/v1/facts/work/5?site=goodreads",
 		"/api/v1/facts/series/5",
-		"/api/v1/facts/find?id=Q1&kind=author&site=wikidata",
+		"/api/v1/facts?id=Q1&kind=author&site=wikidata",
 		"/api/v1/facts/suspects?check=birth_dates&cursor=20&limit=5",
 		"/api/v1/facts/suspects",
+		"/api/v1/recommend?ids=4&limit=3",
+		"/api/v1/search?cover=false&limit=1&sort=random",
+		"/api/v1/isbn?isbns=0-306",
+		"/api/v1/works?record=ol%3AOL1W",
+		"/api/v1/works/5/editions?cursor=20&language=de",
+		"/api/v1/authors?ids=1%2C2",
+		"/api/v1/authors?record=ol%3AOL1A",
+		"/api/v1/changes?limit=250&since=1766500000",
 	}
 	if !slices.Equal(*paths, expected) {
 		t.Errorf("got %q, want %q", *paths, expected)
@@ -93,6 +109,33 @@ func TestListsAndLookupsReturnTheirBooks(t *testing.T) {
 	}
 	if cover := client.CoverURL(Book{ID: 5}, 640); cover != "" {
 		t.Errorf("got %s for a book without a cover", cover)
+	}
+}
+
+func TestISBNsAreCheckedAndConverted(t *testing.T) {
+	forms := `{"isbn": "9780306406157", "isbn10": "0306406152"}`
+	client, _ := serve(t,
+		reply{status: 200, body: `{"results": [], "missing": [` + forms + `]}`},
+		reply{status: 200, body: `{"results": [], "missing": [], "invalid": ["123"]}`},
+	)
+
+	valid, err := client.CheckISBN(t.Context(), "0-306-40615-2")
+	if err != nil || valid != (ISBNCheck{true, "9780306406157", "0306406152"}) {
+		t.Errorf("got %+v, %v", valid, err)
+	}
+	invalid, err := client.CheckISBN(t.Context(), "123")
+	if err != nil || invalid.Valid {
+		t.Errorf("got %+v, %v", invalid, err)
+	}
+}
+
+func TestATagHasEveryLanguage(t *testing.T) {
+	entry := `{"slug": "a", "label": "A", "category": "genre", "language": "de", "work_count": 3}`
+	client, _ := serve(t, reply{status: 200, body: `{"results": [` + entry + `]}`})
+
+	tag, err := client.Tag(t.Context(), "a")
+	if err != nil || tag.Category != "genre" || tag.Languages[0] != (TagLanguage{"de", "A", 3}) {
+		t.Errorf("got %+v, %v", tag, err)
 	}
 }
 
@@ -139,7 +182,7 @@ func TestTemporaryFailuresAreRetried(t *testing.T) {
 	client, paths := serve(t,
 		reply{status: 503, retryAfter: "0"},
 		reply{status: 429, retryAfter: "0"},
-		reply{status: 200, body: `{"languages": [{"code": "en"}]}`},
+		reply{status: 200, body: `{"results": [{"language": "en"}]}`},
 	)
 
 	languages, err := client.Languages(t.Context())
@@ -192,6 +235,26 @@ func TestLiveAPIMatchesTheModels(t *testing.T) {
 	found, err := client.FindFacts(t.Context(), record.Site, KindAuthor, record.ID)
 	if err != nil || len(found) == 0 {
 		t.Errorf("got %+v, %v", found, err)
+	}
+	random, err := client.Random(t.Context(), &Options{Tag: "fantasy"})
+	if err != nil || random.Title == "" {
+		t.Errorf("got %+v, %v", random, err)
+	}
+	works, err := client.FindWorks(t.Context(), "ol:OL82563W", nil)
+	if err != nil || len(works) != 1 || works[0].ID != 82563 {
+		t.Errorf("got %+v, %v", works, err)
+	}
+	editions, err := client.Editions(t.Context(), work.ID, &Options{Limit: 2})
+	if err != nil || len(editions) != 2 {
+		t.Errorf("got %+v, %v", editions, err)
+	}
+	tag, err := client.Tag(t.Context(), "fantasy")
+	if err != nil || len(tag.Languages) == 0 || tag.Languages[0].Works == 0 {
+		t.Errorf("got %+v, %v", tag, err)
+	}
+	changes, err := client.Changes(t.Context(), time.Unix(0, 0), nil)
+	if err != nil || changes.Catalogue == "" {
+		t.Errorf("got %+v, %v", changes, err)
 	}
 	suspects, err := client.Suspects(t.Context(), &SuspectOptions{Limit: 1})
 	if err != nil || len(suspects.Results) != 1 {

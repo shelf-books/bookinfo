@@ -7,6 +7,8 @@ pub enum Sort {
     Newest,
     Title,
     Rating,
+    /// Only for [`Client::search`](crate::Client::search).
+    Random,
 }
 
 impl Sort {
@@ -17,6 +19,7 @@ impl Sort {
             Sort::Newest => "newest",
             Sort::Title => "title",
             Sort::Rating => "rating",
+            Sort::Random => "random",
         }
     }
 }

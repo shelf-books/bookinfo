@@ -16,7 +16,10 @@ from bookinfo.models import (
     AuthorRef,
     Book,
     CatalogueTag,
+    Changes,
+    Edition,
     Facts,
+    IsbnAnswer,
     IsbnCheck,
     IsbnMatch,
     Language,
@@ -24,7 +27,6 @@ from bookinfo.models import (
     SeriesHit,
     Suggestion,
     Suspects,
-    TagDetails,
     Work,
     converter,
 )
@@ -32,7 +34,7 @@ from bookinfo.models import (
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-__version__ = "3.3.0"
+__version__ = "4.0.0"
 __all__ = [
     "BookInfo",
     "BookInfoError",
@@ -44,12 +46,17 @@ __all__ = [
     "author",
     "author_url",
     "author_works",
+    "authors",
     "book_url",
     "catalogue",
+    "changes",
     "check_isbn",
     "cover_url",
+    "editions",
     "facts",
+    "find_authors",
     "find_facts",
+    "find_works",
     "isbn",
     "isbns",
     "languages",
@@ -80,6 +87,7 @@ MAX_RETRY_DELAY = 30
 
 T = TypeVar("T")
 Sort: TypeAlias = Literal["popular", "year", "newest", "title", "rating"]
+SearchSort: TypeAlias = Literal[Sort, "random"]
 Kind: TypeAlias = Literal["work", "author", "series"]
 
 
@@ -104,8 +112,8 @@ class Filters(TypedDict, total=False):
     cover: bool | None
 
 
-class SearchOptions(InLanguage, Filters, Paging):
-    pass
+class SearchOptions(InLanguage, Filters, Paging, total=False):
+    sort: SearchSort | None
 
 
 class RandomOptions(InLanguage, Filters):
@@ -117,6 +125,10 @@ class CatalogueOptions(Filters, Paging, total=False):
 
 
 class LimitOptions(InLanguage, Limit):
+    pass
+
+
+class PageOptions(InLanguage, Paging):
     pass
 
 
@@ -252,8 +264,8 @@ class BookInfo:
     def search(self, q: str = "", **options: Unpack[SearchOptions]) -> list[Book]:
         return self._get(list[Book], "/search", "results", q=q, **options)
 
-    def suggest(self, q: str, **options: Unpack[InLanguage]) -> list[Suggestion]:
-        return self._get(list[Suggestion], "/suggest", "suggestions", q=q, **options)
+    def suggest(self, q: str, **options: Unpack[LimitOptions]) -> list[Suggestion]:
+        return self._get(list[Suggestion], "/suggest", "results", q=q, **options)
 
     def work(self, work_id: int, **options: Unpack[InLanguage]) -> Work:
         return self._get(Work, f"/works/{work_id}", **options)
@@ -261,8 +273,16 @@ class BookInfo:
     def works(self, work_ids: Iterable[int], **options: Unpack[InLanguage]) -> list[Book]:
         return self._get(list[Book], "/works", "results", ids=work_ids, **options)
 
+    def find_works(self, record: str, **options: Unpack[InLanguage]) -> list[Book]:
+        return self._get(list[Book], "/works", "results", record=record, **options)
+
+    def editions(self, work_id: int, **options: Unpack[PageOptions]) -> list[Edition]:
+        return self._get(
+            list[Edition], f"/works/{work_id}/editions", "results", **options
+        )
+
     def similar(self, work_id: int, **options: Unpack[LimitOptions]) -> list[Book]:
-        return self._get(list[Book], f"/similar/{work_id}", "results", **options)
+        return self.recommend([work_id], **options)
 
     def recommend(
         self, work_ids: Iterable[int], **options: Unpack[LimitOptions]
@@ -270,7 +290,10 @@ class BookInfo:
         return self._get(list[Book], "/recommend", "results", ids=work_ids, **options)
 
     def random(self, **options: Unpack[RandomOptions]) -> Book:
-        return self._get(Book, "/random", **options)
+        books = self.search(**{**options, "sort": "random", "limit": 1})
+        if not books:
+            raise NotFoundError(404, "not_found", "No book matches")
+        return books[0]
 
     def isbn(self, isbn: str) -> Book:
         return self._get(Book, f"/isbn/{quote(isbn, safe='')}", "book")
@@ -280,10 +303,19 @@ class BookInfo:
         return {match.isbn: match.book for match in matches}
 
     def check_isbn(self, isbn: str) -> IsbnCheck:
-        return self._get(IsbnCheck, f"/isbn/{quote(isbn, safe='')}/check")
+        answer = self._get(IsbnAnswer, "/isbn", isbns=isbn)
+        found = next(iter([*answer.results, *answer.missing]), None)
+        forms = {"isbn13": found.isbn, "isbn10": found.isbn10} if found else {}
+        return converter(IsbnCheck)({"valid": found is not None, **forms})
 
-    def search_authors(self, q: str, **options: Unpack[Limit]) -> list[AuthorHit]:
+    def search_authors(self, q: str, **options: Unpack[Paging]) -> list[AuthorHit]:
         return self._get(list[AuthorHit], "/authors", "results", q=q, **options)
+
+    def authors(self, author_ids: Iterable[int]) -> list[AuthorHit]:
+        return self._get(list[AuthorHit], "/authors", "results", ids=author_ids)
+
+    def find_authors(self, record: str) -> list[AuthorHit]:
+        return self._get(list[AuthorHit], "/authors", "results", record=record)
 
     def author(self, author_id: int, **options: Unpack[InLanguage]) -> Author:
         return self._get(Author, f"/authors/{author_id}", **options)
@@ -293,32 +325,33 @@ class BookInfo:
     ) -> list[Book]:
         return self._get(list[Book], f"/authors/{author_id}/works", "results", **options)
 
-    def search_series(self, q: str, **options: Unpack[LimitOptions]) -> list[SeriesHit]:
+    def search_series(self, q: str, **options: Unpack[PageOptions]) -> list[SeriesHit]:
         return self._get(list[SeriesHit], "/series", "results", q=q, **options)
 
     def series(self, series_id: int, **options: Unpack[InLanguage]) -> Series:
         return self._get(Series, f"/series/{series_id}", **options)
 
     def catalogue(self, language: str, **options: Unpack[CatalogueOptions]) -> list[Book]:
-        path = f"/catalogue/{quote(language, safe='')}"
-        return self._get(list[Book], path, "results", **options)
+        return self.search(language=language, **options)
 
     def tags(self, **options: Unpack[InLanguage]) -> list[CatalogueTag]:
-        return self._get(list[CatalogueTag], "/tags", "tags", **options)
+        return self._get(list[CatalogueTag], "/tags", "results", **options)
 
-    def tag(self, slug: str) -> TagDetails:
-        return self._get(TagDetails, f"/tags/{quote(slug, safe='')}")
+    def tag(self, slug: str) -> list[CatalogueTag]:
+        return self._get(list[CatalogueTag], "/tags", "results", slug=slug)
 
     def languages(self) -> list[Language]:
-        return self._get(list[Language], "/languages", "languages")
+        return self._get(list[Language], "/languages", "results")
+
+    def changes(self, since: int, **options: Unpack[Paging]) -> Changes:
+        return self._get(Changes, "/changes", since=since, **options)
 
     def facts(self, kind: Kind, entry_id: int, *, site: str | None = None) -> Facts:
-        kinds = kind if kind == "series" else f"{kind}s"
-        return self._get(Facts, f"/facts/{kinds}/{entry_id}", site=site)
+        return self._get(Facts, f"/facts/{kind}/{entry_id}", site=site)
 
     def find_facts(self, site: str, kind: Kind, site_id: str) -> list[Facts]:
         params = {"site": site, "kind": kind, "id": site_id}
-        return self._get(list[Facts], "/facts/find", "results", **params)
+        return self._get(list[Facts], "/facts", "results", **params)
 
     def suspects(self, **options: Unpack[SuspectOptions]) -> Suspects:
         return self._get(Suspects, "/facts/suspects", **options)
@@ -350,12 +383,16 @@ search = default_client.search
 suggest = default_client.suggest
 work = default_client.work
 works = default_client.works
+find_works = default_client.find_works
+editions = default_client.editions
 isbn = default_client.isbn
 isbns = default_client.isbns
 check_isbn = default_client.check_isbn
 search_series = default_client.search_series
 series = default_client.series
 search_authors = default_client.search_authors
+authors = default_client.authors
+find_authors = default_client.find_authors
 author = default_client.author
 author_works = default_client.author_works
 similar = default_client.similar
@@ -365,6 +402,7 @@ catalogue = default_client.catalogue
 tags = default_client.tags
 tag = default_client.tag
 languages = default_client.languages
+changes = default_client.changes
 facts = default_client.facts
 find_facts = default_client.find_facts
 suspects = default_client.suspects

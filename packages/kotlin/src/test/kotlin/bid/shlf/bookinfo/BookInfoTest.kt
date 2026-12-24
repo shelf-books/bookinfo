@@ -16,6 +16,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -53,7 +54,7 @@ class BookInfoTest {
 
     @Test
     fun `calls build the documented url`() = runBlocking {
-        val client = serve(200 to """{"results": []}""")
+        val client = serve(200 to """{"results": [], "missing": []}""")
 
         client.search("glass tide", Filters(tag = "sci fi", yearTo = 1970, cover = false))
         client.works(listOf(1, 2))
@@ -61,22 +62,36 @@ class BookInfoTest {
         client.authorWorks(7, Filters(yearFrom = 1960), language = "de", cursor = 2500)
         client.findFacts("wikidata", Kind.AUTHOR, "Q1")
         client.isbns(listOf("0441172717"))
-        assertFailsWith<BookInfoException> { client.tag("sci fi") }
-        assertFailsWith<BookInfoException> { client.checkIsbn("0-306/40615 2") }
+        client.tag("sci fi")
+        client.similar(4, limit = 3)
+        client.findWorks("ol:OL1W")
+        client.editions(5, language = "de", cursor = 20)
+        client.authors(listOf(1, 2))
+        client.findAuthors("ol:OL1A")
+        assertFalse(client.checkIsbn("0-306/40615 2").valid)
+        assertFailsWith<BookInfoException> { client.random() }
+        assertFailsWith<BookInfoException> { client.changes(1766500000, limit = 250) }
         assertFailsWith<BookInfoException> { client.facts(Kind.SERIES, 5) }
         assertFailsWith<BookInfoException> { client.facts(Kind.WORK, 5, "goodreads") }
 
         val expected = listOf(
             "/search?q=glass%20tide&tag=sci%20fi&year_to=1970&cover=false",
             "/works?ids=1%2C2",
-            "/catalogue/de?sort=rating&page=2",
+            "/search?q=&sort=rating&language=de&page=2",
             "/authors/7/works?year_from=1960&language=de&cursor=2500",
-            "/facts/find?site=wikidata&kind=author&id=Q1",
+            "/facts?site=wikidata&kind=author&id=Q1",
             "/isbn?isbns=0441172717",
-            "/tags/sci%20fi",
-            "/isbn/0-306%2F40615%202/check",
+            "/tags?slug=sci%20fi",
+            "/recommend?ids=4&limit=3",
+            "/works?record=ol%3AOL1W",
+            "/works/5/editions?language=de&cursor=20",
+            "/authors?ids=1%2C2",
+            "/authors?record=ol%3AOL1A",
+            "/isbn?isbns=0-306%2F40615%202",
+            "/search?q=&sort=random&limit=1",
+            "/changes?since=1766500000&limit=250",
             "/facts/series/5",
-            "/facts/works/5?site=goodreads",
+            "/facts/work/5?site=goodreads",
         )
         assertEquals(expected.map { "/api/v1$it" }, paths)
     }
@@ -84,7 +99,7 @@ class BookInfoTest {
     @Test
     fun `addresses name their language`() = runBlocking {
         val client = BookInfo()
-        val book = serve(200 to BOOK).random()
+        val book = serve(200 to """{"results": [$BOOK]}""").random()
 
         assertEquals("https://shlf.bid/book/5/en", client.bookUrl(book))
         assertEquals("https://shlf.bid/book/5/en/640.avif", client.coverUrl(book, 640))
@@ -92,6 +107,15 @@ class BookInfoTest {
         assertEquals("https://shlf.bid/author/7/de", client.authorUrl(7, "de"))
         assertEquals("https://shlf.bid/series/5/en", client.seriesUrl(5))
         assertNull(client.photoUrl(AuthorHit(7, "Mara Quill", 20)))
+    }
+
+    @Test
+    fun `isbns are checked and converted`() = runBlocking {
+        val forms = """{"isbn": "9780306406157", "isbn10": "0306406152"}"""
+        val client = serve(200 to """{"results": [], "missing": [$forms]}""")
+
+        val expected = IsbnCheck(true, "9780306406157", "0306406152")
+        assertEquals(expected, client.checkIsbn("0-306-40615-2"))
     }
 
     @Test
@@ -123,7 +147,7 @@ class BookInfoTest {
 
     @Test
     fun `temporary failures are retried`() = runBlocking {
-        val client = serve(503 to "", 429 to "", 200 to """{"languages": []}""")
+        val client = serve(503 to "", 429 to "", 200 to """{"results": []}""")
 
         assertTrue(client.languages().isEmpty())
         assertEquals(3, paths.size)
@@ -178,7 +202,7 @@ class BookInfoTest {
             assertFailsWith<BookInfoException> { client.languages() }
         }
 
-        assertEquals(listOf("App", "bookinfo-kotlin/1.0.0"), agents)
+        assertEquals(listOf("App", "bookinfo-kotlin/2.0.0"), agents)
     }
 
     @Test
@@ -187,7 +211,7 @@ class BookInfoTest {
         val stop = CountDownLatch(1)
         server.executor = Executors.newCachedThreadPool()
         server.createContext("/api/v1/languages") { stop.await() }
-        server.createContext("/api/v1/random") { exchange ->
+        server.createContext("/api/v1/search") { exchange ->
             exchange.sendResponseHeaders(200, 100)
             exchange.responseBody.write('{'.code)
             exchange.responseBody.flush()
@@ -221,7 +245,11 @@ class BookInfoTest {
         assertEquals(2, client.series(work.series!!.id).works[1].position)
         assertTrue(client.suggest("harry").isNotEmpty())
         assertTrue(client.tags().isNotEmpty() && client.languages().isNotEmpty())
-        assertEquals("genre", client.tag("fantasy").category)
+        assertEquals("genre", client.tag("fantasy").first().category)
+        assertEquals(82563, client.findWorks("ol:OL82563W").single().id)
+        assertEquals(2, client.editions(work.id, limit = 2).size)
+        assertTrue(client.random(Filters(tag = "fantasy")).title.isNotEmpty())
+        assertTrue(client.changes(0).catalogue.isNotEmpty())
         assertTrue(client.findFacts(record.site, Kind.AUTHOR, record.id).isNotEmpty())
         assertEquals(1, client.suspects(limit = 1).results.size)
         assertEquals(1, client.similar(book.id, limit = 1).size)

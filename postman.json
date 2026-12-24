@@ -10,7 +10,7 @@
           "request": {
             "name": "Search books",
             "description": {
-              "content": "Ranked search over titles and authors in every catalogue, tolerant of typos; an ISBN finds its book. Filters narrow the matches. Without `q` the most read works that match the filters: with `language` from the whole catalogue, otherwise from the 25,000 most read of each, catalogue by catalogue. Reaches the 2500 best matches.",
+              "content": "Ranked search over titles and authors in every catalogue, tolerant of typos; an ISBN finds its book. Filters narrow the matches.\n\nWithout `q` it lists the most read works that match the filters. With `language` that is the whole catalogue of the language: `total` counts all matches and `cursor` walks to the last one. Without `language` it lists the 25,000 most read of each, catalogue by catalogue, up to 2500.\n\n`sort` orders the strong matches of `q`, those nearly as good as the best one, or the 2500 most read matches without `q`; `total` then counts those. `sort=random` draws new works for every request, of the 1,000 most read matches of each language, and is one page that is not cached.",
               "type": "text/plain"
             },
             "url": {
@@ -26,7 +26,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "Title, author or ISBN",
+                    "content": "Title, author or ISBN, with or without hyphens. A valid ISBN finds only its book",
                     "type": "text/plain"
                   },
                   "key": "q",
@@ -35,7 +35,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -44,7 +44,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
                     "type": "text/plain"
                   },
                   "key": "cursor",
@@ -53,7 +53,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Books per page, 1-250",
+                    "content": "Results per page, 1-250",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -62,7 +62,16 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Order of the books, without it best match or most read first (This can only be one of popular,year,newest,title,rating,random)",
+                    "type": "text/plain"
+                  },
+                  "key": "sort",
+                  "value": "popular"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
@@ -80,7 +89,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "content": "Only works with this tag slug (see /api/v1/tags), 400 if there is no such tag. Several, separated by commas, must all fit, and a `-` in front leaves works with the tag out: `ghosts,-romance`. At most 50.",
                     "type": "text/plain"
                   },
                   "key": "tag",
@@ -98,7 +107,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works first published in or before this year",
+                    "content": "Only works first published in or before this year, not before `year_from`",
                     "type": "text/plain"
                   },
                   "key": "year_to",
@@ -112,6 +121,15 @@
                   },
                   "key": "cover",
                   "value": "true"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -138,7 +156,7 @@
           "request": {
             "name": "Autocomplete",
             "description": {
-              "content": "Up to 2 matching authors and 6 works for a search box. With `language`, only works of that catalogue.",
+              "content": "Matching authors, at most 2, then works for a search box. With `language`, only works of that catalogue.",
               "type": "text/plain"
             },
             "url": {
@@ -163,11 +181,29 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of suggestions, 1-20",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "8"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,label"
                 }
               ],
               "variable": []
@@ -190,11 +226,11 @@
         },
         {
           "id": "3a20f848-0df8-47b5-b235-38a9b3ff495d",
-          "name": "Several works at once",
+          "name": "Several works at once, or by the id of another site",
           "request": {
-            "name": "Several works at once",
+            "name": "Several works at once, or by the id of another site",
             "description": {
-              "content": "Summaries of up to 100 works in the order asked; old ids follow their move, unknown ids are listed in `missing`.",
+              "content": "Summaries of up to 100 works in the order asked; old ids follow their move, unknown ids are listed in `missing`. With `record` the works that an outside id belongs to.",
               "type": "text/plain"
             },
             "url": {
@@ -210,7 +246,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Comma separated work ids, 1-100",
+                    "content": "Comma separated work ids, 1-100. Needed without `record`",
                     "type": "text/plain"
                   },
                   "key": "ids",
@@ -219,11 +255,29 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Instead of `ids`: the works a record of another site belongs to, as `source:id`. Every `ol` (Open Library) id works, others like `wikidata` or `goodreads` if the site was crawled. 404 if there is none",
+                    "type": "text/plain"
+                  },
+                  "key": "record",
+                  "value": "ol:OL893414W"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -250,7 +304,7 @@
           "request": {
             "name": "Get a work",
             "description": {
-              "content": "One book with every language it has, description, tags, series with previous and next volume, editions, contributors and, when known, details like page count, audience, setting, characters, adaptations and awards. Old ids answer 301. A `language` the book is not available in answers 404.",
+              "content": "One book with every language it has, description, tags, series with previous and next volume, editions, contributors and, when known, details like page count, audience, setting, characters, adaptations and awards. Old ids answer 301. A `language` the book is not available in answers 404. All `editions` can be long: leave them out with `fields`, or page through those of every language with `/api/v1/works/{id}/editions`.",
               "type": "text/plain"
             },
             "url": {
@@ -267,11 +321,20 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": [
@@ -304,20 +367,21 @@
           }
         },
         {
-          "id": "8ada8e41-576b-4574-9958-e84aac7ccec5",
-          "name": "Similar works",
+          "id": "359712a0-167c-470f-a7ea-51c0e0be93f2",
+          "name": "Editions of a work",
           "request": {
-            "name": "Similar works",
+            "name": "Editions of a work",
             "description": {
-              "content": "Most read books of the work's language ranked by weighted tag similarity and popularity; one per author, never the work's own author.",
+              "content": "Printings, files and recordings of a work in every language, those in the language of the work first. With `language` only those in it, 404 if the work has no page in that language.",
               "type": "text/plain"
             },
             "url": {
               "path": [
                 "api",
                 "v1",
-                "similar",
-                ":id"
+                "works",
+                ":id",
+                "editions"
               ],
               "host": [
                 "{{baseUrl}}"
@@ -326,7 +390,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Only editions in this language",
                     "type": "text/plain"
                   },
                   "key": "language",
@@ -335,11 +399,38 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of books, 1-50",
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Results per page, 1-250",
                     "type": "text/plain"
                   },
                   "key": "limit",
-                  "value": "12"
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "isbn,year,publisher"
                 }
               ],
               "variable": [
@@ -373,11 +464,11 @@
         },
         {
           "id": "61dc0e27-28b5-48c8-88a3-a4845cfc06f6",
-          "name": "Recommendations from several books",
+          "name": "Similar books and recommendations",
           "request": {
-            "name": "Recommendations from several books",
+            "name": "Similar books and recommendations",
             "description": {
-              "content": "Merges the similar books of up to 10 seed works by reciprocal rank, so books close to several seeds lead; seeds themselves are left out, one book per author.",
+              "content": "Books like one work, or for readers of up to 10. Similar books share weighted tags and are widely read; several lists are merged by reciprocal rank, so books close to several works lead. The given works are left out, and there is one book per author. 404 if none of the ids is known.",
               "type": "text/plain"
             },
             "url": {
@@ -393,7 +484,7 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) Comma separated seed work ids, 1-10",
+                    "content": "(Required) Comma separated work ids, 1-10",
                     "type": "text/plain"
                   },
                   "key": "ids",
@@ -402,7 +493,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
@@ -416,98 +507,15 @@
                   },
                   "key": "limit",
                   "value": "12"
-                }
-              ],
-              "variable": []
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "d7d83d2d-7dd4-4b70-9406-25805fd4aec8",
-          "name": "A random popular book",
-          "request": {
-            "name": "A random popular book",
-            "description": {
-              "content": "One work drawn from the most read of a catalogue (a random catalogue without `language`), matching the filters. Not cached.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "v1",
-                "random"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
-                    "type": "text/plain"
-                  },
-                  "key": "language",
-                  "value": "en"
                 },
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works by this author id",
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
                     "type": "text/plain"
                   },
-                  "key": "author",
-                  "value": "23919"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works with this tag slug (see /api/v1/tags)",
-                    "type": "text/plain"
-                  },
-                  "key": "tag",
-                  "value": "fantasy"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works first published in or after this year",
-                    "type": "text/plain"
-                  },
-                  "key": "year_from",
-                  "value": "1990"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works first published in or before this year",
-                    "type": "text/plain"
-                  },
-                  "key": "year_to",
-                  "value": "1999"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "true: only works with a cover, false: only without",
-                    "type": "text/plain"
-                  },
-                  "key": "cover",
-                  "value": "true"
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -536,11 +544,11 @@
       "item": [
         {
           "id": "f38ec9d8-d589-4c85-b55a-b6a66071b504",
-          "name": "Search authors",
+          "name": "Search authors, or several at once",
           "request": {
-            "name": "Search authors",
+            "name": "Search authors, or several at once",
             "description": {
-              "content": "Authors whose names start with every word of `q`, best known first.",
+              "content": "Authors whose names start with every word of `q`, best known first. With `ids` up to 100 authors in the order asked, unknown ids in `missing`. With `record` the authors that an outside id belongs to.",
               "type": "text/plain"
             },
             "url": {
@@ -565,11 +573,56 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of results, 1-20",
+                    "content": "Instead of `q`: comma separated author ids, 1-100",
+                    "type": "text/plain"
+                  },
+                  "key": "ids",
+                  "value": "79034,23919"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Instead of `ids`: the authors a record of another site belongs to, as `source:id`. Every `ol` (Open Library) id works, others like `wikidata` or `goodreads` if the site was crawled. 404 if there is none",
+                    "type": "text/plain"
+                  },
+                  "key": "record",
+                  "value": "ol:OL79034A"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Results per page, 1-250",
                     "type": "text/plain"
                   },
                   "key": "limit",
-                  "value": "5"
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,name"
                 }
               ],
               "variable": []
@@ -613,11 +666,20 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": [
@@ -673,7 +735,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
@@ -691,7 +753,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -700,7 +762,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
                     "type": "text/plain"
                   },
                   "key": "cursor",
@@ -709,7 +771,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Books per page, 1-250",
+                    "content": "Results per page, 1-250",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -727,7 +789,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works with this tag slug (see /api/v1/tags)",
+                    "content": "Only works with this tag slug (see /api/v1/tags), 400 if there is no such tag. Several, separated by commas, must all fit, and a `-` in front leaves works with the tag out: `ghosts,-romance`. At most 50.",
                     "type": "text/plain"
                   },
                   "key": "tag",
@@ -745,7 +807,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works first published in or before this year",
+                    "content": "Only works first published in or before this year, not before `year_from`",
                     "type": "text/plain"
                   },
                   "key": "year_to",
@@ -759,6 +821,15 @@
                   },
                   "key": "cover",
                   "value": "true"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": [
@@ -827,20 +898,47 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of results, 1-20",
-                    "type": "text/plain"
-                  },
-                  "key": "limit",
-                  "value": "5"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "type": "text/plain"
+                  },
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
+                    "type": "text/plain"
+                  },
+                  "key": "cursor",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Results per page, 1-250",
+                    "type": "text/plain"
+                  },
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,name"
                 }
               ],
               "variable": []
@@ -884,11 +982,20 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`: only works of that catalogue, shown in it",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": [
@@ -928,11 +1035,11 @@
       "item": [
         {
           "id": "e9d769d4-9ce9-4ba4-b273-1cc642888196",
-          "name": "Look up several ISBNs",
+          "name": "Look up, check and convert ISBNs",
           "request": {
-            "name": "Look up several ISBNs",
+            "name": "Look up, check and convert ISBNs",
             "description": {
-              "content": "Up to 100 ISBN-10 or ISBN-13 (hyphens and spaces allowed).",
+              "content": "Up to 100 ISBN-10 or ISBN-13 (hyphens and spaces allowed), each in both forms. Checks any ISBN, in the catalogue or not: `invalid` lists those with a wrong length or check digit.",
               "type": "text/plain"
             },
             "url": {
@@ -953,6 +1060,15 @@
                   },
                   "key": "isbns",
                   "value": "9780747532699,9780441172719"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -992,61 +1108,21 @@
               "host": [
                 "{{baseUrl}}"
               ],
-              "query": [],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "isbn,book.title"
+                }
+              ],
               "variable": [
                 {
                   "type": "any",
                   "value": "9780747532699",
-                  "key": "isbn",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) ISBN-10 or ISBN-13, hyphens allowed",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "79777fbe-25cd-482e-87a7-2612a42b81ca",
-          "name": "Validate and convert an ISBN",
-          "request": {
-            "name": "Validate and convert an ISBN",
-            "description": {
-              "content": "Checks the check digit and gives both forms; `isbn10` only exists for 978 ISBNs. Works for any ISBN, in the catalogue or not.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "v1",
-                "isbn",
-                ":isbn",
-                "check"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "0-306-40615-2",
                   "key": "isbn",
                   "disabled": false,
                   "description": {
@@ -1096,7 +1172,17 @@
               "host": [
                 "{{baseUrl}}"
               ],
-              "query": [],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "language"
+                }
+              ],
               "variable": []
             },
             "header": [
@@ -1121,7 +1207,7 @@
           "request": {
             "name": "List tags",
             "description": {
-              "content": "Every tag (genre, topic, audience, form, accolade) of a catalogue with its localized label and how many works carry it, most used first. Use the slug as `tag` filter.",
+              "content": "Every tag (genre, topic, audience, form, accolade, theme) of a catalogue with its localized label and how many works carry it, most used first. With `slug` one tag in every catalogue that has it. Use the slug as `tag` filter of `/api/v1/search`.",
               "type": "text/plain"
             },
             "url": {
@@ -1137,11 +1223,29 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Catalogue code like en or de: only works of that catalogue, shown in it",
+                    "content": "Catalogue code like en or de, from `/api/v1/languages`. Without it English, or every catalogue with `slug`",
                     "type": "text/plain"
                   },
                   "key": "language",
                   "value": "en"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only this tag, 404 if no catalogue has it",
+                    "type": "text/plain"
+                  },
+                  "key": "slug",
+                  "value": "fantasy"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "slug,label"
                 }
               ],
               "variable": []
@@ -1163,87 +1267,37 @@
           }
         },
         {
-          "id": "0513813b-ac63-4684-8c28-4be8e14a8c6d",
-          "name": "Get a tag",
+          "id": "d481b078-a4c2-44d8-9da0-2aed49d71e4f",
+          "name": "What changed since a time",
           "request": {
-            "name": "Get a tag",
+            "name": "What changed since a time",
             "description": {
-              "content": "A tag with its localized label and how many works carry it in every catalogue, most used first. List its books with `/api/v1/catalogue/{language}?tag=`.",
+              "content": "Keeps a copy current without walking the catalogue: the works, authors and series that accepted corrections of readers changed at or after `since`. Ask again with the last `changed` you got.\n\nA new release of the catalogue, about once a month, can change every entry and is not listed one by one: when `catalogue` differs from the release you have, load that one from https://dl.shlf.bid/. Facts from book websites are crawled daily and not listed either, their files are at https://dl.shlf.bid/crawl/.",
               "type": "text/plain"
             },
             "url": {
               "path": [
                 "api",
                 "v1",
-                "tags",
-                ":slug"
-              ],
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "fantasy",
-                  "key": "slug",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Tag slug like `fantasy`",
-                    "type": "text/plain"
-                  }
-                }
-              ]
-            },
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "method": "GET",
-            "body": {},
-            "auth": null
-          },
-          "response": [],
-          "event": [],
-          "protocolProfileBehavior": {
-            "disableBodyPruning": true
-          }
-        },
-        {
-          "id": "8b43b9bc-4adc-40da-b419-37458e68f622",
-          "name": "Popular works in a language",
-          "request": {
-            "name": "Popular works in a language",
-            "description": {
-              "content": "Every work of a catalogue, most read first. Filters narrow the whole catalogue (e.g. fantasy: `tag=fantasy`) and `total` counts all matches. Walk the list with `cursor`. Another `sort` orders the 2500 most read matches.",
-              "type": "text/plain"
-            },
-            "url": {
-              "path": [
-                "api",
-                "v1",
-                "catalogue",
-                ":language"
+                "changes"
               ],
               "host": [
                 "{{baseUrl}}"
               ],
               "query": [
                 {
-                  "disabled": true,
+                  "disabled": false,
                   "description": {
-                    "content": "Order of the books (This can only be one of popular,year,newest,title,rating)",
+                    "content": "(Required) Unix seconds",
                     "type": "text/plain"
                   },
-                  "key": "sort",
-                  "value": "popular"
+                  "key": "since",
+                  "value": "1766500000"
                 },
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Number of the page, 1-50. How many books it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
+                    "content": "Number of the page, 1-50. How many results it has is up to `limit` (1-250), but `page` * `limit` is at most 2500. Use `cursor` to go further",
                     "type": "text/plain"
                   },
                   "key": "page",
@@ -1252,7 +1306,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "`next` of the previous answer, instead of `page`. Catalogues in the default order and works of an author can be walked to the end with it",
+                    "content": "`next` of the previous answer, instead of `page`. Walks whole languages, the works of an author, editions and changes to the end, searches and other orders to the 2500th result",
                     "type": "text/plain"
                   },
                   "key": "cursor",
@@ -1261,7 +1315,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Books per page, 1-250",
+                    "content": "Results per page, 1-250",
                     "type": "text/plain"
                   },
                   "key": "limit",
@@ -1270,61 +1324,14 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Only works by this author id",
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
                     "type": "text/plain"
                   },
-                  "key": "author",
-                  "value": "23919"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works with this tag slug (see /api/v1/tags)",
-                    "type": "text/plain"
-                  },
-                  "key": "tag",
-                  "value": "fantasy"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works first published in or after this year",
-                    "type": "text/plain"
-                  },
-                  "key": "year_from",
-                  "value": "1990"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "Only works first published in or before this year",
-                    "type": "text/plain"
-                  },
-                  "key": "year_to",
-                  "value": "1999"
-                },
-                {
-                  "disabled": true,
-                  "description": {
-                    "content": "true: only works with a cover, false: only without",
-                    "type": "text/plain"
-                  },
-                  "key": "cover",
-                  "value": "true"
+                  "key": "fields",
+                  "value": "kind,id"
                 }
               ],
-              "variable": [
-                {
-                  "type": "any",
-                  "value": "de",
-                  "key": "language",
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Catalogue code",
-                    "type": "text/plain"
-                  }
-                }
-              ]
+              "variable": []
             },
             "header": [
               {
@@ -1455,7 +1462,7 @@
           "request": {
             "name": "Facts from book websites",
             "description": {
-              "content": "What each crawled book website states about a work, author or series: the site's own id and address, when it was fetched, and every fact with `sites`, the number of independent sites that agree. Facts named `conflict` mark values the sites disagree on. Raw, before reader edits.",
+              "content": "What each crawled book website states about a work, author or series: the site's own id and address, when it was fetched, and every fact with `sites`, the number of independent sites that agree. Facts named `conflict` mark values the sites disagree on. Raw, before reader edits. An entry no site was crawled for has no `records`; 404 if there is no such entry.",
               "type": "text/plain"
             },
             "url": {
@@ -1478,16 +1485,25 @@
                   },
                   "key": "site",
                   "value": "goodreads"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": [
                 {
                   "type": "any",
-                  "value": "works",
+                  "value": "work",
                   "key": "kind",
                   "disabled": false,
                   "description": {
-                    "content": "(Required)  (This can only be one of works,authors,series)",
+                    "content": "(Required)  (This can only be one of work,author,series)",
                     "type": "text/plain"
                   }
                 },
@@ -1525,15 +1541,14 @@
           "request": {
             "name": "Find the entry of a site's id",
             "description": {
-              "content": "Which works, authors or series of the catalogue a book website's own id belongs to, with what that site states about each.",
+              "content": "Which works, authors or series of the catalogue a book website's own id belongs to, with what that site states about each. For the works or authors alone, also by Open Library id, use `record` of `/api/v1/works` and `/api/v1/authors`.",
               "type": "text/plain"
             },
             "url": {
               "path": [
                 "api",
                 "v1",
-                "facts",
-                "find"
+                "facts"
               ],
               "host": [
                 "{{baseUrl}}"
@@ -1542,20 +1557,11 @@
                 {
                   "disabled": false,
                   "description": {
-                    "content": "(Required) A book website as the crawler names it, like `goodreads`, `hardcover`, `wikidata`, `fantlab` or `isfdb`",
+                    "content": "(Required) A book website as the crawler names it, like `goodreads`, `hardcover`, `wikidata`, `fantlab` or `isfdb`. The `site` of a record",
                     "type": "text/plain"
                   },
                   "key": "site",
                   "value": "goodreads"
-                },
-                {
-                  "disabled": false,
-                  "description": {
-                    "content": "(Required) Kind of the site's entry (This can only be one of work,author,series)",
-                    "type": "text/plain"
-                  },
-                  "key": "kind",
-                  "value": "work"
                 },
                 {
                   "disabled": false,
@@ -1565,6 +1571,24 @@
                   },
                   "key": "id",
                   "value": "3"
+                },
+                {
+                  "disabled": false,
+                  "description": {
+                    "content": "Kind of the site's entry, the `kind` of a record; all three if left out (This can only be one of work,author,series)",
+                    "type": "text/plain"
+                  },
+                  "key": "kind",
+                  "value": "work"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -1640,6 +1664,15 @@
                   },
                   "key": "limit",
                   "value": "20"
+                },
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Only these fields of the answer, separated by commas, with a dot for inner ones. Where the answer has `results`, they are the fields of each result. Unknown ones are left out, 400 if there is no known one",
+                    "type": "text/plain"
+                  },
+                  "key": "fields",
+                  "value": "id,title,authors.name"
                 }
               ],
               "variable": []
@@ -1679,7 +1712,7 @@
     "name": "Shelf Book Catalogue",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {
-      "content": "Free JSON book API behind shlf.bid: millions of works in 30+ languages, authors, series, ISBNs, tags, covers, similar books and recommendations.\n\n**No API key, no sign-up.** Requests need no `Authorization` header; one that is sent is ignored.\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install bookinfo` | [PyPI](https://pypi.org/project/bookinfo/) |\n| JavaScript, TypeScript | `npm install bookinfo-client` | [npm](https://www.npmjs.com/package/bookinfo-client) |\n| Go | `go get github.com/shelf-books/bookinfo/packages/go` | [pkg.go.dev](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go) |\n| Rust | `cargo add bookinfo` | [crates.io](https://crates.io/crates/bookinfo) |\n| Ruby | `gem install bookinfo` | [RubyGems](https://rubygems.org/gems/bookinfo) |\n\n```python\nimport bookinfo\n\nbook = bookinfo.isbn(\"978-0-7475-3269-9\")\nprint(book.title, book.year)\n\nfor book in bookinfo.search(\"dune\", year_to=1970):\n    print(book.title, bookinfo.cover_url(book, width=640))\n```\n\nThey have one call per operation below, typed results and automatic retries. Examples for every language: [shlf.bid/api](https://shlf.bid/api#clients), source: [shelf-books/bookinfo](https://github.com/shelf-books/bookinfo).\n\n**Wrote a client for another language?** [Open an issue on shelf-books/bookinfo](https://github.com/shelf-books/bookinfo/issues/new?title=New%20client) with a link to it, so it can be added as an official client and documented here.\n\n## Conventions\n\n**Rate limit:** up to 1,000 requests every 10 seconds per IP address. Clients that exceed it get HTTP 429 (`rate_limited`); wait and retry, honouring `Retry-After` when present.\n\n**CORS:** `/api/v1/*`, `/openapi.json` and the images send `Access-Control-Allow-Origin: *`, so browser apps can call them directly.\n\n**Caching:** successful answers are public for an hour (`max-age=3600, s-maxage=3600`) with an `ETag` that changes with the data; send it as `If-None-Match` to get an empty 304 while nothing changed. Errors and `/api/v1/random` are `no-store`.\n\n**Shape:** fields without a value are left out. Ids are stable: works have one id for all language editions, series the work id of their first volume. Ids of merged works and authors answer 301 to the current one.\n\n**Corrections** that readers send and Shelf accepts are in every answer within about an hour. Books that readers added have ids from 4000000000 on until the next catalogue gives them a lasting one, and their page is the one `/book/{id}/{language}` leads to.\n\n**Links** follow from the ids: a book's page is `https://shlf.bid/book/{id}/{language}`, an author's `https://shlf.bid/author/{id}`, a series' `https://shlf.bid/series/{id}/{language}`. Images add `/{width}.avif` to the page of a book with `cover` or an author with `photo`.\n\n**Lists:** `limit` sets the size of a page and has its own range per endpoint, named in its description and in the error. `more` says whether another page follows and `next` is its `cursor`. Catalogues in the default order and the works of an author can be walked to the end with `cursor`; `page` (numbers 1-50), searches and other orders reach the first 2500 books.\n\n**Errors** look like `{\"error\":{\"code\":\"\u2026\",\"message\":\"\u2026\"}}`: `invalid_parameter` 400, `not_found` 404, `rate_limited` 429, `unavailable` 503 (catalogue loading).\n\n**Status:** [uptime, response times and traffic](https://status.shlf.bid/).",
+      "content": "Free JSON book API behind shlf.bid: millions of works in 30+ languages, authors, series, ISBNs, tags, covers, similar books and recommendations.\n\n**No API key, no sign-up.** Requests need no `Authorization` header; one that is sent is ignored.\n\n## Official clients\n\n| Language | Install | Package |\n| --- | --- | --- |\n| Python | `pip install bookinfo` | [PyPI](https://pypi.org/project/bookinfo/) |\n| JavaScript, TypeScript | `npm install bookinfo-client` | [npm](https://www.npmjs.com/package/bookinfo-client) |\n| Go | `go get github.com/shelf-books/bookinfo/packages/go` | [pkg.go.dev](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go) |\n| Rust | `cargo add bookinfo` | [crates.io](https://crates.io/crates/bookinfo) |\n| Ruby | `gem install bookinfo` | [RubyGems](https://rubygems.org/gems/bookinfo) |\n\n```python\nimport bookinfo\n\nbook = bookinfo.isbn(\"978-0-7475-3269-9\")\nprint(book.title, book.year)\n\nfor book in bookinfo.search(\"dune\", year_to=1970):\n    print(book.title, bookinfo.cover_url(book, width=640))\n```\n\nThey have one call per operation below, typed results and automatic retries. Examples for every language: [shlf.bid/api](https://shlf.bid/api#clients), source: [shelf-books/bookinfo](https://github.com/shelf-books/bookinfo).\n\n**Postman:** [every request, ready to run](https://www.postman.com/tn3w-dev/shelf/collection/60993900-5a48c6de-ba6e-4e22-9f15-0bbbeb5e1551).\n\n**Wrote a client for another language?** [Open an issue on shelf-books/bookinfo](https://github.com/shelf-books/bookinfo/issues/new?title=New%20client) with a link to it, so it can be added as an official client and documented here.\n\n## Conventions\n\n**Rate limit:** up to 1,000 requests every 10 seconds per IP address. Clients that exceed it get HTTP 429 (`rate_limited`); wait and retry, honouring `Retry-After` when present.\n\n**CORS:** `/api/v1/*`, `/openapi.json` and the images send `Access-Control-Allow-Origin: *`, so browser apps can call them directly, also with their own headers like `If-None-Match`.\n\n**Caching:** successful answers are public for an hour (`max-age=3600, s-maxage=3600`) with an `ETag` that changes with the data; send it as `If-None-Match` to get an empty 304 while nothing changed. Errors and `sort=random` are not cached.\n\n**Shape:** fields without a value are left out. Ids are stable: works have one id for all language editions, series the work id of their first volume. Ids of merged works and authors answer 301 to the current one.\n\n**Corrections** that readers send and Shelf accepts are in every answer within about an hour. Books that readers added have ids from 400000000 to 499999999 until the next catalogue gives them a lasting one, and their page is the one `/book/{id}/{language}` leads to.\n\n**Links** follow from the ids: a book's page is `https://shlf.bid/book/{id}/{language}`, an author's `https://shlf.bid/author/{id}`, a series' `https://shlf.bid/series/{id}/{language}`. Images add `/{width}.avif` to the page of a book with `cover` or an author with `photo`.\n\n**Fields:** every request takes `fields`, a list like `title,authors.name`, and then answers only with those. A dot leads to an inner field. Where the answer has `results`, they are the fields of each result. Everywhere else they start at the top of the answer: `book.title` for `/isbn/{isbn}`. If the answer has none of them, that is a 400.\n\n**Parameters** that a request does not have are ignored. One with a wrong value answers 400 and says what is allowed.\n\n**Lists:** `limit` sets the size of a page and has its own range per endpoint, named in its description and in the error. `more` says whether another page follows and `next` is its `cursor`. A whole language (`/search` with `language`, without `q` and `sort`), the works of an author, editions and changes can be walked to the end with `cursor`; `page` (numbers 1-50), searches and other orders reach the first 2500 results. `total` counts what all pages together have.\n\n**Errors** look like `{\"error\":{\"code\":\"…\",\"message\":\"…\"}}`: `invalid_parameter` 400, `not_found` 404, `rate_limited` 429, `unavailable` 503 (catalogue loading).\n\n**Status:** [uptime, response times and traffic](https://status.shlf.bid/).",
       "type": "text/plain"
     }
   }

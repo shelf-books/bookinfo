@@ -36,12 +36,20 @@ fn serve(replies: Vec<String>) -> (Client, Paths) {
 #[test]
 fn calls_build_the_documented_url() {
     let empty = reply(200, r#"{"results": []}"#);
+    let changes = r#"{"catalogue": "a", "total": 0, "results": [], "more": false}"#;
     let (client, paths) = serve(vec![
         empty.clone(),
         empty.clone(),
+        empty.clone(),
+        reply(404, ""),
+        reply(404, ""),
+        empty.clone(),
+        empty.clone(),
+        empty.clone(),
+        empty.clone(),
+        empty.clone(),
         empty,
-        reply(404, ""),
-        reply(404, ""),
+        reply(200, changes),
     ]);
 
     let options = Options {
@@ -60,13 +68,28 @@ fn calls_build_the_documented_url() {
     client.catalogue("de", options).unwrap();
     client.isbn("0-306/40615 2").unwrap_err();
     client.tag("sci fi").unwrap_err();
+    client.similar(4, Options::default()).unwrap();
+    client.find_works("ol:OL1W", Options::default()).unwrap();
+    client.editions(5, Options::default()).unwrap();
+    client.authors(&[1, 2]).unwrap();
+    client.find_authors("ol:OL1A").unwrap();
+    let missing = client.random(Options::default()).unwrap_err();
+    assert!(matches!(missing, Error::Api { status: 404, .. }));
+    client.changes(1766500000, Options::default()).unwrap();
 
     let expected = [
         "/api/v1/search?q=dune&tag=sci%20fi&year_to=1970&cover=true",
         "/api/v1/works?ids=1%2C2",
-        "/api/v1/catalogue/de?sort=rating&page=2",
+        "/api/v1/search?q=&language=de&sort=rating&page=2",
         "/api/v1/isbn/0-306%2F40615%202",
-        "/api/v1/tags/sci%20fi",
+        "/api/v1/tags?slug=sci%20fi",
+        "/api/v1/recommend?ids=4",
+        "/api/v1/works?record=ol%3AOL1W",
+        "/api/v1/works/5/editions",
+        "/api/v1/authors?ids=1%2C2",
+        "/api/v1/authors?record=ol%3AOL1A",
+        "/api/v1/search?q=&sort=random&limit=1",
+        "/api/v1/changes?since=1766500000",
     ];
     assert_eq!(*paths.lock().unwrap(), expected);
 }
@@ -92,9 +115,9 @@ fn facts_build_the_documented_url() {
     assert_eq!((found[0].kind, found[0].id), (Kind::Work, 5));
     assert_eq!(suspects.next.as_deref(), Some("20"));
     let expected = [
-        "/api/v1/facts/works/5?site=goodreads",
+        "/api/v1/facts/work/5?site=goodreads",
         "/api/v1/facts/series/5",
-        "/api/v1/facts/find?site=wikidata&kind=author&id=Q1",
+        "/api/v1/facts?site=wikidata&kind=author&id=Q1",
         "/api/v1/facts/suspects?check=birth_dates&cursor=0",
     ];
     assert_eq!(*paths.lock().unwrap(), expected);
@@ -136,6 +159,21 @@ fn lists_and_lookups_return_their_books() {
 }
 
 #[test]
+fn isbns_are_checked_and_converted() {
+    let forms = r#"{"isbn": "9780306406157", "isbn10": "0306406152"}"#;
+    let (client, _) = serve(vec![
+        reply(200, &format!(r#"{{"results": [], "missing": [{forms}]}}"#)),
+        reply(200, r#"{"results": [], "missing": [], "invalid": ["123"]}"#),
+    ]);
+
+    let check = client.check_isbn("0-306-40615-2").unwrap();
+    assert!(check.valid);
+    assert_eq!(check.isbn13.as_deref(), Some("9780306406157"));
+    assert_eq!(check.isbn10.as_deref(), Some("0306406152"));
+    assert!(!client.check_isbn("123").unwrap().valid);
+}
+
+#[test]
 fn failures_carry_status_and_code() {
     let missing = r#"{"error": {"code": "not_found", "message": "nope"}}"#;
     for (status, body, expected) in
@@ -162,7 +200,7 @@ fn failures_carry_status_and_code() {
 
 #[test]
 fn temporary_failures_are_retried() {
-    let found = reply(200, r#"{"languages": []}"#);
+    let found = reply(200, r#"{"results": []}"#);
     let (client, paths) = serve(vec![reply(503, ""), reply(429, ""), found]);
 
     assert!(client.languages().unwrap().is_empty());
@@ -214,7 +252,14 @@ fn live_api_matches_the_models() {
     assert!(book.cover && author.name == "J. K. Rowling");
     assert_eq!(series.works[1].position, 2);
 
-    assert_eq!(client.tag("fantasy").unwrap().category, "genre");
+    assert_eq!(client.tag("fantasy").unwrap()[0].category, "genre");
+    let found = client.find_works("ol:OL82563W", Options::default());
+    assert_eq!(found.unwrap()[0].id, 82563);
+    assert!(!client.random(Options::default()).unwrap().title.is_empty());
+    let changes = client.changes(0, Options::default()).unwrap();
+    assert!(!changes.catalogue.is_empty());
+    let editions = client.editions(book.id, Options::default()).unwrap();
+    assert!(editions.len() > 1);
 
     let facts = client.facts(Kind::Author, author.id, None).unwrap();
     let record = &facts.records[0];

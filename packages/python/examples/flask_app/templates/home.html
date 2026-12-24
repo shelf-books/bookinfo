@@ -13,7 +13,7 @@
   <select name="language">
     <option value="">Any language</option>
     {% for language in catalogue_languages() %}
-      <option value="{{ language.code }}" {{ 'selected' if language.code == request.args.language }}>{{ language.name }}</option>
+      <option value="{{ language.language }}" {{ 'selected' if language.language == request.args.language }}>{{ language.name }}</option>
     {% endfor %}
   </select>
   <input name="year_from" type="number" value="{{ request.args.year_from }}" placeholder="From year" style="width: 7rem">

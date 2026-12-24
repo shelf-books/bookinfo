@@ -27,13 +27,15 @@ Every client has the same calls, named the way its language does it:
 | --- | --- |
 | `search` | Books by title, author or ISBN, with filters |
 | `suggest` | Autocomplete for authors and books |
-| `work`, `works` | Everything known about a book, or several books at once |
+| `work`, `works`, `editions` | Everything known about a book, several books at once, or editions page by page |
+| `find_works`, `find_authors` | Books and authors by an id of another site, like `ol:OL893414W` |
 | `similar`, `recommend` | Books like one book, or like several |
 | `random` | A random popular book |
 | `isbn`, `isbns`, `check_isbn` | Books by ISBN, and ISBN validation and conversion |
-| `search_authors`, `author`, `author_works` | Authors and their books |
+| `search_authors`, `author`, `authors`, `author_works` | Authors and their books |
 | `search_series`, `series` | Series in reading order |
 | `catalogue`, `tags`, `tag`, `languages` | The most read books of a language or genre |
+| `changes` | What readers corrected since a time |
 | `facts`, `find_facts`, `suspects` | What book websites state, and where it looks wrong |
 | `book_url`, `author_url`, `series_url` | Addresses of pages on [shlf.bid](https://shlf.bid) |
 | `cover_url`, `photo_url` | Addresses of cover and author images (AVIF) |

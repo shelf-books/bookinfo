@@ -20,7 +20,7 @@ import java.net.URLEncoder
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration.Companion.seconds
 
-private const val VERSION = "1.0.0"
+private const val VERSION = "2.0.0"
 private const val MAX_RETRY_SECONDS = 30L
 private val RETRY_STATUSES = setOf(429, 502, 503, 504)
 
@@ -44,7 +44,8 @@ data class Filters(
     val cover: Boolean? = null,
 )
 
-enum class Sort { POPULAR, YEAR, NEWEST, TITLE, RATING }
+/** [RANDOM] is only for [BookInfo.search]. */
+enum class Sort { POPULAR, YEAR, NEWEST, TITLE, RATING, RANDOM }
 
 /**
  * Client for the free book API of shlf.bid. It needs no API key.
@@ -72,10 +73,12 @@ class BookInfo(
         limit: Int? = null,
         page: Int? = null,
         cursor: Int? = null,
+        sort: Sort? = null,
     ): List<Book> = books(
         "/search",
         "q" to query,
         *filters.parameters(),
+        "sort" to sort?.name?.lowercase(),
         "language" to language,
         "limit" to limit,
         "page" to page,
@@ -83,8 +86,16 @@ class BookInfo(
     )
 
     /** Autocomplete for authors and books. */
-    suspend fun suggest(query: String, language: String? = null): List<Suggestion> =
-        get<Suggestions>("/suggest", "q" to query, "language" to language).suggestions
+    suspend fun suggest(
+        query: String,
+        language: String? = null,
+        limit: Int? = null,
+    ): List<Suggestion> = list(
+        "/suggest",
+        "q" to query,
+        "language" to language,
+        "limit" to limit,
+    )
 
     /** Everything known about a book. */
     suspend fun work(id: Int, language: String? = null): Work =
@@ -94,12 +105,31 @@ class BookInfo(
     suspend fun works(ids: List<Int>, language: String? = null): List<Book> =
         books("/works", "ids" to ids.joinToString(","), "language" to language)
 
+    /** The books that an id of another site belongs to, like `ol:OL893414W`. */
+    suspend fun findWorks(record: String, language: String? = null): List<Book> =
+        books("/works", "record" to record, "language" to language)
+
+    /** The editions of a book, in one [language] or all. */
+    suspend fun editions(
+        id: Int,
+        language: String? = null,
+        limit: Int? = null,
+        page: Int? = null,
+        cursor: Int? = null,
+    ): List<Edition> = list(
+        "/works/$id/editions",
+        "language" to language,
+        "limit" to limit,
+        "page" to page,
+        "cursor" to cursor,
+    )
+
     /** Books like this one. */
     suspend fun similar(
         id: Int,
         language: String? = null,
         limit: Int? = null,
-    ): List<Book> = books("/similar/$id", "language" to language, "limit" to limit)
+    ): List<Book> = recommend(listOf(id), language, limit)
 
     /** Books like all of these, up to 10. */
     suspend fun recommend(
@@ -115,7 +145,8 @@ class BookInfo(
 
     /** A random popular book. */
     suspend fun random(filters: Filters = Filters(), language: String? = null): Book =
-        get("/random", *filters.parameters(), "language" to language)
+        search("", filters, language, limit = 1, sort = Sort.RANDOM).firstOrNull()
+            ?: throw BookInfoException(404, "not_found", "No book matches")
 
     /** The book behind an ISBN-10 or ISBN-13, dashes allowed. */
     suspend fun isbn(isbn: String): Book =
@@ -123,15 +154,36 @@ class BookInfo(
 
     /** Up to 100 books by ISBN-13, without unknown and invalid ISBNs. */
     suspend fun isbns(isbns: List<String>): Map<String, Book> =
-        get<Results<IsbnMatch>>("/isbn", "isbns" to isbns.joinToString(","))
-            .results.associate { it.isbn to it.book }
+        list<IsbnMatch>("/isbn", "isbns" to isbns.joinToString(","))
+            .associate { it.isbn to it.book }
 
     /** Validates any ISBN and converts between ISBN-10 and ISBN-13. */
-    suspend fun checkIsbn(isbn: String): IsbnCheck =
-        get("/isbn/${encodeSegment(isbn)}/check")
+    suspend fun checkIsbn(isbn: String): IsbnCheck {
+        val answer = get<Isbns>("/isbn", "isbns" to isbn)
+        val found = (answer.results + answer.missing).firstOrNull()
+        return IsbnCheck(found != null, found?.isbn, found?.isbn10)
+    }
 
-    suspend fun searchAuthors(query: String, limit: Int? = null): List<AuthorHit> =
-        get<Results<AuthorHit>>("/authors", "q" to query, "limit" to limit).results
+    suspend fun searchAuthors(
+        query: String,
+        limit: Int? = null,
+        page: Int? = null,
+        cursor: Int? = null,
+    ): List<AuthorHit> = list(
+        "/authors",
+        "q" to query,
+        "limit" to limit,
+        "page" to page,
+        "cursor" to cursor,
+    )
+
+    /** Up to 100 authors, without unknown ids. */
+    suspend fun authors(ids: List<Int>): List<AuthorHit> =
+        list("/authors", "ids" to ids.joinToString(","))
+
+    /** The authors that an id of another site belongs to, like `ol:OL79034A`. */
+    suspend fun findAuthors(record: String): List<AuthorHit> =
+        list("/authors", "record" to record)
 
     suspend fun author(id: Int, language: String? = null): Author =
         get("/authors/$id", "language" to language)
@@ -158,12 +210,16 @@ class BookInfo(
         query: String,
         language: String? = null,
         limit: Int? = null,
-    ): List<SeriesHit> = get<Results<SeriesHit>>(
+        page: Int? = null,
+        cursor: Int? = null,
+    ): List<SeriesHit> = list(
         "/series",
         "q" to query,
         "language" to language,
         "limit" to limit,
-    ).results
+        "page" to page,
+        "cursor" to cursor,
+    )
 
     /** A series with its books in reading order. */
     suspend fun series(id: Int, language: String? = null): Series =
@@ -177,38 +233,38 @@ class BookInfo(
         limit: Int? = null,
         page: Int? = null,
         cursor: Int? = null,
-    ): List<Book> = books(
-        "/catalogue/${encodeSegment(language)}",
-        *filters.parameters(),
-        "sort" to sort?.name?.lowercase(),
+    ): List<Book> = search("", filters, language, limit, page, cursor, sort)
+
+    /** Every tag of a language with its number of books. */
+    suspend fun tags(language: String? = null): List<CatalogueTag> =
+        list("/tags", "language" to language)
+
+    /** A tag in every language, most used first. */
+    suspend fun tag(slug: String): List<CatalogueTag> = list("/tags", "slug" to slug)
+
+    suspend fun languages(): List<Language> = list("/languages")
+
+    /** What readers corrected [since] a time in Unix seconds. */
+    suspend fun changes(
+        since: Long,
+        limit: Int? = null,
+        page: Int? = null,
+        cursor: Int? = null,
+    ): Changes = get(
+        "/changes",
+        "since" to since,
         "limit" to limit,
         "page" to page,
         "cursor" to cursor,
     )
 
-    /** Every tag of a language with its number of books. */
-    suspend fun tags(language: String? = null): List<CatalogueTag> =
-        get<Tags>("/tags", "language" to language).tags
-
-    /** The label of a tag and its number of books in every language. */
-    suspend fun tag(slug: String): TagDetails = get("/tags/${encodeSegment(slug)}")
-
-    suspend fun languages(): List<Language> = get<Languages>("/languages").languages
-
     /** What book websites state, or only one [site] like `goodreads`. */
-    suspend fun facts(kind: Kind, id: Int, site: String? = null): Facts {
-        val kinds = if (kind == Kind.SERIES) "series" else "${kind.parameter}s"
-        return get("/facts/$kinds/$id", "site" to site)
-    }
+    suspend fun facts(kind: Kind, id: Int, site: String? = null): Facts =
+        get("/facts/${kind.parameter}/$id", "site" to site)
 
     /** The entries that a book website's own id belongs to. */
     suspend fun findFacts(site: String, kind: Kind, id: String): List<Facts> =
-        get<Results<Facts>>(
-            "/facts/find",
-            "site" to site,
-            "kind" to kind.parameter,
-            "id" to id,
-        ).results
+        list("/facts", "site" to site, "kind" to kind.parameter, "id" to id)
 
     /** Entries whose facts look wrong. [cursor] is `next` of the previous answer. */
     suspend fun suspects(
@@ -243,7 +299,12 @@ class BookInfo(
     private suspend fun books(
         path: String,
         vararg parameters: Pair<String, Any?>,
-    ): List<Book> = get<Results<Book>>(path, *parameters).results
+    ): List<Book> = list(path, *parameters)
+
+    private suspend inline fun <reified Entry> list(
+        path: String,
+        vararg parameters: Pair<String, Any?>,
+    ): List<Entry> = get<Results<Entry>>(path, *parameters).results
 
     private suspend inline fun <reified Answer> get(
         path: String,

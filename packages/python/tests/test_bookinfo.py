@@ -80,10 +80,9 @@ API = "https://shlf.bid/api/v1"
         (lambda: bookinfo.recommend((4,), limit=3), f"{API}/recommend?ids=4&limit=3"),
         (lambda: bookinfo.isbns("0747532699"), f"{API}/isbn?isbns=0747532699"),
         (lambda: bookinfo.isbn("0-306/40615 2"), f"{API}/isbn/0-306%2F40615%202"),
-        (lambda: bookinfo.random(cover=False), f"{API}/random?cover=false"),
         (
             lambda: bookinfo.catalogue("de", page=2, sort="rating"),
-            f"{API}/catalogue/de?page=2&sort=rating",
+            f"{API}/search?q=&language=de&page=2&sort=rating",
         ),
         (
             lambda: bookinfo.search("dune", limit=250, cursor=2500),
@@ -91,26 +90,39 @@ API = "https://shlf.bid/api/v1"
         ),
         (
             lambda: bookinfo.facts("work", 5, site="goodreads"),
-            f"{API}/facts/works/5?site=goodreads",
+            f"{API}/facts/work/5?site=goodreads",
         ),
         (lambda: bookinfo.facts("series", 5), f"{API}/facts/series/5"),
-        (lambda: bookinfo.tag("sci fi"), f"{API}/tags/sci%20fi"),
+        (lambda: bookinfo.tag("sci fi"), f"{API}/tags?slug=sci+fi"),
         (
             lambda: bookinfo.find_facts("wikidata", "author", "Q1"),
-            f"{API}/facts/find?site=wikidata&kind=author&id=Q1",
+            f"{API}/facts?site=wikidata&kind=author&id=Q1",
         ),
         (
             lambda: bookinfo.suspects(check="birth_dates", cursor="20"),
             f"{API}/facts/suspects?check=birth_dates&cursor=20",
         ),
         (
-            lambda: bookinfo.suggest("tolk", language="de"),
-            f"{API}/suggest?q=tolk&language=de",
+            lambda: bookinfo.suggest("tolk", language="de", limit=5),
+            f"{API}/suggest?q=tolk&language=de&limit=5",
+        ),
+        (lambda: bookinfo.similar(4, limit=3), f"{API}/recommend?ids=4&limit=3"),
+        (lambda: bookinfo.check_isbn("0-306"), f"{API}/isbn?isbns=0-306"),
+        (lambda: bookinfo.find_works("ol:OL1W"), f"{API}/works?record=ol%3AOL1W"),
+        (lambda: bookinfo.find_authors("ol:OL1A"), f"{API}/authors?record=ol%3AOL1A"),
+        (lambda: bookinfo.authors([1, 2]), f"{API}/authors?ids=1,2"),
+        (
+            lambda: bookinfo.editions(5, language="de", cursor=20),
+            f"{API}/works/5/editions?language=de&cursor=20",
+        ),
+        (
+            lambda: bookinfo.changes(1766500000, limit=250),
+            f"{API}/changes?since=1766500000&limit=250",
         ),
     ],
 )
 def test_calls_build_the_documented_url(server, call, url):
-    server.replies = [{"results": [], "suggestions": [], "book": work_json(1)}]
+    server.replies = [{"results": [], "book": work_json(1)}]
 
     call()
 
@@ -129,8 +141,8 @@ def test_calls_build_the_documented_url(server, call, url):
         (http_error(400, b'{"error": "boom"}'), 400, "http_error"),
         (b"<html>captcha", 200, "invalid_response"),
         ([], 200, "invalid_response"),
-        ({"languages": 5}, 200, "invalid_response"),
-        ({"languages": ["en"]}, 200, "invalid_response"),
+        ({"results": 5}, 200, "invalid_response"),
+        ({"results": ["en"]}, 200, "invalid_response"),
     ],
 )
 def test_failures_raise_book_info_error(server, reply, status, code):
@@ -181,7 +193,7 @@ def test_temporary_failures_back_off_then_give_up(server, delays, reply, code):
 
 @pytest.mark.parametrize(("retry_after", "waited"), [("3", 3), ("9999", 30), ("-5", 0)])
 def test_retry_after_is_honoured_within_limits(server, delays, retry_after, waited):
-    server.replies = [api_error(429, "rate_limited", retry_after), {"languages": []}]
+    server.replies = [api_error(429, "rate_limited", retry_after), {"results": []}]
 
     assert bookinfo.languages() == []
     assert delays == [waited]
@@ -238,6 +250,30 @@ def test_lists_and_lookups_return_their_books(server):
     assert bookinfo.isbn("0441172717").title == "Dune"
 
 
+def test_a_random_book_is_one_or_not_found(server):
+    server.replies = [{"results": [work_json(5)]}, {"results": []}]
+
+    assert bookinfo.random(cover=False).id == 5
+    assert server.urls == [f"{API}/search?q=&cover=false&sort=random&limit=1"]
+    with pytest.raises(bookinfo.NotFoundError):
+        bookinfo.random()
+
+
+def test_isbns_are_checked_and_converted(server):
+    isbn = {"isbn": "9780306406157", "isbn10": "0306406152"}
+    server.replies = [
+        {"results": [], "missing": [isbn]},
+        {"results": [{**isbn, "book": work_json(5)}], "missing": []},
+        {"results": [], "missing": [], "invalid": ["123"]},
+    ]
+
+    checks = [bookinfo.check_isbn("0-306-40615-2") for _ in range(3)]
+
+    assert [check.valid for check in checks] == [True, True, False]
+    assert checks[0] == checks[1]
+    assert (checks[0].isbn13, checks[0].isbn10) == ("9780306406157", "0306406152")
+
+
 def test_image_links_follow_the_base_url():
     client = BookInfo("http://localhost:8080/")
     book = converter(Book)({**work_json(5), "cover": True})
@@ -261,7 +297,7 @@ def test_page_links_name_their_language():
 
 
 def test_compressed_answers_are_unpacked(server):
-    body = gzip.compress(json.dumps({"languages": []}).encode())
+    body = gzip.compress(json.dumps({"results": []}).encode())
     server.replies = [Reply(body, {"Content-Encoding": "gzip"})]
 
     assert bookinfo.languages() == []
@@ -288,8 +324,13 @@ def test_live_api_matches_the_models(monkeypatch):
 
     assert len(client.catalogue("en", limit=1)) == 1 and client.languages()
     assert client.suggest("harry") and book.cover is True
-    assert author.name == "J. K. Rowling" and client.tags()[0].works > 0
-    assert client.tag("fantasy").languages[0].works > 0
+    assert author.name == "J. K. Rowling" and client.tags()[0].work_count > 0
+    assert client.tag("fantasy")[0].work_count > 0
+    assert client.find_works("ol:OL82563W")[0].id == 82563
+    assert client.editions(work.id, limit=2)[1].formats
+    assert client.random(tag="fantasy").id and client.changes(0).catalogue
+    assert client.check_isbn("0-306-40615-2").isbn13 == "9780306406157"
+    assert client.similar(work.id, limit=1) and client.authors([author.id])[0].work_count
 
     assert work.title == book.title
     assert work.authors[0].name == "J. K. Rowling"

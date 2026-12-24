@@ -46,14 +46,15 @@ type Tag struct {
 type CatalogueTag struct {
 	Tag
 	Category string `json:"category"`
-	Works    int    `json:"works"`
+	Language string `json:"language"`
+	Works    int    `json:"work_count"`
 }
 
 // TagLanguage is a tag in the catalogue of one language.
 type TagLanguage struct {
-	Code  string `json:"code"`
+	Code  string `json:"language"`
 	Label string `json:"label"`
-	Works int    `json:"works"`
+	Works int    `json:"work_count"`
 }
 
 // TagDetails is a tag in every catalogue, most used first.
@@ -121,7 +122,7 @@ type Edition struct {
 	Language   string   `json:"language"`
 	Translator string   `json:"translator"`
 	Narrator   string   `json:"narrator"`
-	// Deprecated: use ListPrice.
+	// Deprecated: always empty, use ListPrice.
 	Price     string  `json:"price"`
 	ListPrice *Amount `json:"list_price"`
 	// Cover is an Open Library cover id.
@@ -163,7 +164,7 @@ type Work struct {
 	Series           *SeriesPlace    `json:"series"`
 	Translators      []string        `json:"translators"`
 	Contributors     []Contributor   `json:"contributors"`
-	// Deprecated: use Records.
+	// Deprecated: always empty, use Records.
 	Identifiers  []string      `json:"identifiers"`
 	Records      []Record      `json:"records"`
 	ISBNs        []string      `json:"isbns"`
@@ -223,7 +224,7 @@ type Series struct {
 
 type AuthorHit struct {
 	AuthorRef
-	Works int `json:"works"`
+	Works int `json:"work_count"`
 	Born  int `json:"born"`
 	// Photo tells whether [Client.PhotoURL] has an image.
 	Photo Present `json:"photo"`
@@ -246,7 +247,7 @@ type Author struct {
 	Bios       []Text   `json:"bios"`
 	// Photo tells whether [Client.PhotoURL] has an image.
 	Photo Present `json:"photo"`
-	// Deprecated: use Records.
+	// Deprecated: always empty, use Records.
 	Identifiers      []string `json:"identifiers"`
 	Records          []Record `json:"records"`
 	Nationality      []string `json:"nationality"`
@@ -260,9 +261,27 @@ type Author struct {
 }
 
 type Language struct {
-	Code  string `json:"code"`
+	Code  string `json:"language"`
 	Name  string `json:"name"`
-	Works int    `json:"works"`
+	Works int    `json:"work_count"`
+}
+
+// Change is an entry that readers corrected.
+type Change struct {
+	Kind Kind `json:"kind"`
+	ID   int  `json:"id"`
+	// Changed is the Unix time of the last change.
+	Changed int64 `json:"changed"`
+}
+
+type Changes struct {
+	// Catalogue is the release of the catalogue. A new one can change every entry.
+	Catalogue string `json:"catalogue"`
+	Total     int    `json:"total"`
+	// Results has the oldest change first.
+	Results []Change `json:"results"`
+	// More tells whether another page follows.
+	More bool `json:"more"`
 }
 
 type Kind string

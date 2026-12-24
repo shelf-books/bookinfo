@@ -5,6 +5,8 @@ import type {
   AuthorRef,
   Book,
   CatalogueTag,
+  Changes,
+  Edition,
   Facts,
   IsbnCheck,
   Kind,
@@ -13,7 +15,6 @@ import type {
   SeriesHit,
   Suggestion,
   Suspects,
-  TagDetails,
   Work,
 } from './models.ts';
 
@@ -55,9 +56,13 @@ export interface Filters {
   cover?: boolean | undefined;
 }
 
-export interface SearchOptions extends LanguageOptions, PageOptions, Filters {}
+export interface SearchOptions extends LanguageOptions, PageOptions, Filters {
+  sort?: Sort | 'random' | undefined;
+}
+
 export interface RandomOptions extends LanguageOptions, Filters {}
 export interface SimilarOptions extends LanguageOptions, LimitOptions {}
+export interface ListOptions extends LanguageOptions, PageOptions {}
 
 export interface CatalogueOptions extends PageOptions, Filters {
   sort?: Sort | undefined;
@@ -168,8 +173,8 @@ export class BookInfo {
     return (await this.#get('/search', options, { q: query })).results;
   }
 
-  async suggest(query: string, options: LanguageOptions = {}): Promise<Suggestion[]> {
-    return (await this.#get('/suggest', options, { q: query })).suggestions;
+  async suggest(query: string, options: SimilarOptions = {}): Promise<Suggestion[]> {
+    return (await this.#get('/suggest', options, { q: query })).results;
   }
 
   work(id: number, options: LanguageOptions = {}): Promise<Work> {
@@ -180,16 +185,27 @@ export class BookInfo {
     return (await this.#get('/works', options, { ids })).results;
   }
 
-  async similar(id: number, options: SimilarOptions = {}): Promise<Book[]> {
-    return (await this.#get(`/similar/${id}`, options)).results;
+  /** The books that an id of another site belongs to, like `ol:OL893414W`. */
+  async findWorks(record: string, options: LanguageOptions = {}): Promise<Book[]> {
+    return (await this.#get('/works', options, { record })).results;
+  }
+
+  async editions(id: number, options: ListOptions = {}): Promise<Edition[]> {
+    return (await this.#get(`/works/${id}/editions`, options)).results;
+  }
+
+  similar(id: number, options: SimilarOptions = {}): Promise<Book[]> {
+    return this.recommend([id], options);
   }
 
   async recommend(ids: number[], options: SimilarOptions = {}): Promise<Book[]> {
     return (await this.#get('/recommend', options, { ids })).results;
   }
 
-  random(options: RandomOptions = {}): Promise<Book> {
-    return this.#get('/random', options);
+  async random(options: RandomOptions = {}): Promise<Book> {
+    const [book] = await this.search('', { ...options, sort: 'random', limit: 1 });
+    if (book) return book;
+    throw new BookInfoError(404, 'not_found', 'No book matches');
   }
 
   async isbn(isbn: string, options: RequestOptions = {}): Promise<Book> {
@@ -205,12 +221,24 @@ export class BookInfo {
   }
 
   /** Validates any ISBN and converts between ISBN-10 and ISBN-13. */
-  checkIsbn(isbn: string, options: RequestOptions = {}): Promise<IsbnCheck> {
-    return this.#get(`/isbn/${encodeURIComponent(isbn)}/check`, options);
+  async checkIsbn(isbn: string, options: RequestOptions = {}): Promise<IsbnCheck> {
+    const { results, missing } = await this.#get('/isbn', options, { isbns: isbn });
+    const [found] = [...results, ...missing];
+    if (!found) return { valid: false };
+    return { valid: true, isbn13: found.isbn, isbn10: found.isbn10 };
   }
 
-  async searchAuthors(query: string, options: LimitOptions = {}): Promise<AuthorHit[]> {
+  async searchAuthors(query: string, options: PageOptions = {}): Promise<AuthorHit[]> {
     return (await this.#get('/authors', options, { q: query })).results;
+  }
+
+  async authors(ids: number[], options: RequestOptions = {}): Promise<AuthorHit[]> {
+    return (await this.#get('/authors', options, { ids })).results;
+  }
+
+  /** The authors that an id of another site belongs to, like `ol:OL79034A`. */
+  async findAuthors(record: string, options: RequestOptions = {}): Promise<AuthorHit[]> {
+    return (await this.#get('/authors', options, { record })).results;
   }
 
   author(id: number, options: LanguageOptions = {}): Promise<Author> {
@@ -221,7 +249,7 @@ export class BookInfo {
     return (await this.#get(`/authors/${id}/works`, options)).results;
   }
 
-  async searchSeries(query: string, options: SimilarOptions = {}): Promise<SeriesHit[]> {
+  async searchSeries(query: string, options: ListOptions = {}): Promise<SeriesHit[]> {
     return (await this.#get('/series', options, { q: query })).results;
   }
 
@@ -230,28 +258,31 @@ export class BookInfo {
   }
 
   /** Most read books of a language. */
-  async catalogue(language: string, options: CatalogueOptions = {}): Promise<Book[]> {
-    const path = `/catalogue/${encodeURIComponent(language)}`;
-    return (await this.#get(path, options)).results;
+  catalogue(language: string, options: CatalogueOptions = {}): Promise<Book[]> {
+    return this.search('', { ...options, language });
   }
 
   async tags(options: LanguageOptions = {}): Promise<CatalogueTag[]> {
-    return (await this.#get('/tags', options)).tags;
+    return (await this.#get('/tags', options)).results;
   }
 
-  /** A tag with its label and number of books in every language. */
-  tag(slug: string, options: RequestOptions = {}): Promise<TagDetails> {
-    return this.#get(`/tags/${encodeURIComponent(slug)}`, options);
+  /** A tag in every language, most used first. */
+  async tag(slug: string, options: RequestOptions = {}): Promise<CatalogueTag[]> {
+    return (await this.#get('/tags', options, { slug })).results;
   }
 
   async languages(options: RequestOptions = {}): Promise<Language[]> {
-    return (await this.#get('/languages', options)).languages;
+    return (await this.#get('/languages', options)).results;
+  }
+
+  /** What readers corrected since a time in Unix seconds. */
+  changes(since: number, options: PageOptions = {}): Promise<Changes> {
+    return this.#get('/changes', options, { since });
   }
 
   /** What book websites state about a work, an author or a series. */
   facts(kind: Kind, id: number, options: FactsOptions = {}): Promise<Facts> {
-    const kinds = kind === 'series' ? kind : `${kind}s`;
-    return this.#get(`/facts/${kinds}/${id}`, options);
+    return this.#get(`/facts/${kind}/${id}`, options);
   }
 
   /** The entries that a book website's own id belongs to. */
@@ -261,7 +292,7 @@ export class BookInfo {
     id: string,
     options: RequestOptions = {},
   ): Promise<Facts[]> {
-    return (await this.#get('/facts/find', options, { site, kind, id })).results;
+    return (await this.#get('/facts', options, { site, kind, id })).results;
   }
 
   /** Entries whose facts look wrong. */

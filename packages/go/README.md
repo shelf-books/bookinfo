@@ -41,8 +41,8 @@ func main() {
 }
 ```
 
-There are calls for works, similar books, recommendations, authors, series, ISBNs, tags,
-languages and the facts book websites state, and for the addresses of pages, covers and
+There are calls for works, editions, similar books, recommendations, authors, series, ISBNs,
+ids of other sites, tags, languages, changes and the facts book websites state, and for the addresses of pages, covers and
 photos; see the [reference](https://pkg.go.dev/github.com/shelf-books/bookinfo/packages/go).
 Values the API does not know are zero. Pass `nil` for no options. `Cursor`, the number of
 books to skip, replaces `Page` and goes past the first 2,500 books of a list.

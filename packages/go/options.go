@@ -13,6 +13,7 @@ const (
 	SortNewest  Sort = "newest"
 	SortTitle   Sort = "title"
 	SortRating  Sort = "rating"
+	SortRandom  Sort = "random" // only for [Client.Search]
 )
 
 type CoverFilter string

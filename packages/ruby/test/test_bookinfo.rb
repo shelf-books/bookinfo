@@ -26,21 +26,36 @@ class TestBookinfo < Minitest::Test
   def teardown = @thread&.kill
 
   def test_calls_build_the_documented_url
-    tag = {slug: "sci fi", category: "genre", languages: [{code: "en", label: "x", works: 1}]}
-    client = serve(*[[200, {results: []}]] * 3, [200, {valid: false}], [200, tag])
+    tag = {slug: "sci fi", label: "x", category: "genre", language: "en", work_count: 1}
+    changes = {catalogue: "2026-12-23", total: 0, results: []}
+    client = serve(
+      *[[200, {results: []}]] * 9, [200, {results: [tag]}], [200, changes]
+    )
 
     client.search("dune", tag: "sci fi", year_to: 1970, cover: false, language: nil)
     client.works([1, 2])
     client.catalogue("de", page: 2, sort: :rating)
-    client.check_isbn("0-306/40615 2")
-    assert_equal "en", client.tag("sci fi").languages.first.code
+    client.similar(4, limit: 3)
+    client.find_works("ol:OL1W")
+    client.editions(5, language: "de", cursor: 20)
+    client.authors([1, 2])
+    client.find_authors("ol:OL1A")
+    assert_raises(Bookinfo::NotFoundError) { client.random(cover: false) }
+    assert_equal "en", client.tag("sci fi").first.language
+    assert_equal "2026-12-23", client.changes(Time.at(1766500000), limit: 250).catalogue
 
     assert_equal [
       "/api/v1/search?q=dune&tag=sci+fi&year_to=1970&cover=false",
       "/api/v1/works?ids=1%2C2",
-      "/api/v1/catalogue/de?page=2&sort=rating",
-      "/api/v1/isbn/0-306%2F40615%202/check",
-      "/api/v1/tags/sci%20fi"
+      "/api/v1/search?q=&language=de&page=2&sort=rating",
+      "/api/v1/recommend?ids=4&limit=3",
+      "/api/v1/works?record=ol%3AOL1W",
+      "/api/v1/works/5/editions?language=de&cursor=20",
+      "/api/v1/authors?ids=1%2C2",
+      "/api/v1/authors?record=ol%3AOL1A",
+      "/api/v1/search?q=&cover=false&sort=random&limit=1",
+      "/api/v1/tags?slug=sci+fi",
+      "/api/v1/changes?since=1766500000&limit=250"
     ], @paths
   end
 
@@ -55,9 +70,9 @@ class TestBookinfo < Minitest::Test
     assert_equal "20", client.suspects(check: "birth_dates", cursor: "0").next
 
     assert_equal [
-      "/api/v1/facts/works/5?site=goodreads",
+      "/api/v1/facts/work/5?site=goodreads",
       "/api/v1/facts/series/5",
-      "/api/v1/facts/find?site=wikidata&kind=author&id=Q1",
+      "/api/v1/facts?site=wikidata&kind=author&id=Q1",
       "/api/v1/facts/suspects?check=birth_dates&cursor=0"
     ], @paths
   end
@@ -81,6 +96,17 @@ class TestBookinfo < Minitest::Test
     book = client.isbn("0441172717")
     assert_match %r{\Ahttp://127.+/book/5/en/640\.avif\z}, client.cover_url(book, width: 640)
     assert_nil client.cover_url(book.with(cover: false))
+  end
+
+  def test_isbns_are_checked_and_converted
+    forms = {isbn: "9780306406157", isbn10: "0306406152"}
+    client = serve(
+      [200, {results: [], missing: [forms]}], [200, {results: [], missing: [], invalid: ["123"]}]
+    )
+
+    valid = Bookinfo::IsbnCheck.new(valid: true, isbn13: "9780306406157", isbn10: "0306406152")
+    assert_equal valid, client.check_isbn("0-306-40615-2")
+    refute client.check_isbn("123").valid
   end
 
   def test_omitted_fields_are_nil_or_empty_at_every_level
@@ -125,14 +151,14 @@ class TestBookinfo < Minitest::Test
   end
 
   def test_temporary_failures_are_retried
-    client = serve([503, ""], [429, ""], [200, {languages: []}])
+    client = serve([503, ""], [429, ""], [200, {results: []}])
 
     assert_empty client.languages
     assert_equal 3, @paths.size
   end
 
   def test_cut_off_answers_are_retried
-    client = serve([200, "{", {"Content-Length" => 99}], [200, {languages: []}])
+    client = serve([200, "{", {"Content-Length" => 99}], [200, {results: []}])
     client.define_singleton_method(:sleep) { |_| }
 
     assert_empty client.languages
@@ -156,7 +182,12 @@ class TestBookinfo < Minitest::Test
     assert_equal "J. K. Rowling", client.author(work.authors.first.id).name
     assert_equal 2, client.series(work.series.id).works[1].position
     refute_empty client.tags
-    refute_empty client.tag("fantasy").languages
+    refute_empty client.tag("fantasy")
+    assert_equal 82563, client.find_works("ol:OL82563W").first.id
+    assert_equal 2, client.editions(work.id, limit: 2).size
+    assert client.random(tag: "fantasy").title
+    assert client.changes(0).catalogue
+    assert_equal "9780306406157", client.check_isbn("0-306-40615-2").isbn13
     refute_empty work.records
 
     record = client.facts(:author, work.authors.first.id).records.first

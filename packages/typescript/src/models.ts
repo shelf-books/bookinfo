@@ -35,21 +35,8 @@ export interface Tag {
 
 export interface CatalogueTag extends Tag {
   category: string;
-  works: number;
-}
-
-/** A tag in the catalogue of one language. */
-export interface TagLanguage {
-  code: string;
-  label: string;
-  works: number;
-}
-
-export interface TagDetails {
-  slug: string;
-  category: string;
-  /** Most used first. */
-  languages: TagLanguage[];
+  language: string;
+  workCount: number;
 }
 
 export interface Contributor {
@@ -111,8 +98,6 @@ export interface Edition {
   language?: string;
   translator?: string;
   narrator?: string;
-  /** @deprecated Use `listPrice`. */
-  price?: string;
   listPrice?: Amount;
   /** Open Library cover id. */
   cover?: number;
@@ -152,8 +137,6 @@ export interface Work extends Book {
   series?: SeriesPlace;
   translators?: string[];
   contributors?: Contributor[];
-  /** @deprecated Use `records`. */
-  identifiers?: string[];
   records?: LibraryRecord[];
   isbns?: string[];
   editions?: Edition[];
@@ -186,6 +169,7 @@ export interface Suggestion {
 export interface IsbnCheck {
   valid: boolean;
   isbn13?: string;
+  /** Missing for ISBNs that start with 979. */
   isbn10?: string;
 }
 
@@ -208,7 +192,7 @@ export interface Series {
 }
 
 export interface AuthorHit extends AuthorRef {
-  works: number;
+  workCount: number;
   born?: number;
   /** True when `photoUrl` has an image. */
   photo?: boolean;
@@ -230,8 +214,6 @@ export interface Author extends AuthorRef {
   bios?: Text[];
   /** True when `photoUrl` has an image. */
   photo?: boolean;
-  /** @deprecated Use `records`. */
-  identifiers?: string[];
   records?: LibraryRecord[];
   nationality?: string[];
   occupations?: string[];
@@ -244,12 +226,29 @@ export interface Author extends AuthorRef {
 }
 
 export interface Language {
-  code: string;
+  language: string;
   name: string;
-  works: number;
+  workCount: number;
 }
 
 export type Kind = 'work' | 'author' | 'series';
+
+export interface Change {
+  kind: Kind;
+  id: number;
+  /** Unix seconds of the last change. */
+  changed: number;
+}
+
+export interface Changes {
+  /** Release of the catalogue. A new one can change every entry. */
+  catalogue: string;
+  total: number;
+  /** Oldest change first. */
+  results: Change[];
+  /** The `cursor` of the next page. */
+  next?: string;
+}
 
 export interface Fact {
   field: string;

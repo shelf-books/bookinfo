@@ -48,21 +48,8 @@ class Tag:
 @model
 class CatalogueTag(Tag):
     category: str
-    works: int
-
-
-@model
-class TagLanguage:
-    code: str
-    label: str
-    works: int
-
-
-@model
-class TagDetails:
-    slug: str
-    category: str
-    languages: list[TagLanguage]
+    language: str
+    work_count: int
 
 
 @model
@@ -129,7 +116,6 @@ class Edition:
     language: str | None
     translator: str | None
     narrator: str | None
-    price: str | None
     list_price: Amount | None
     cover: int | None
     identifier: str | None
@@ -170,7 +156,6 @@ class Work(Book):
     series: SeriesPlace | None
     translators: list[str]
     contributors: list[Contributor]
-    identifiers: list[str]
     records: list[Record]
     isbns: list[str]
     editions: list[Edition]
@@ -202,9 +187,20 @@ class Suggestion:
 
 
 @model
-class IsbnMatch:
+class Isbn:
     isbn: str
+    isbn10: str | None
+
+
+@model
+class IsbnMatch(Isbn):
     book: Book
+
+
+@model
+class IsbnAnswer:
+    results: list[IsbnMatch]
+    missing: list[Isbn]
 
 
 @model
@@ -237,7 +233,7 @@ class Series:
 
 @model
 class AuthorHit(AuthorRef):
-    works: int
+    work_count: int
     born: int | None
     photo: bool
 
@@ -257,7 +253,6 @@ class Author(AuthorRef):
     translated: bool
     bios: list[Text]
     photo: bool
-    identifiers: list[str]
     records: list[Record]
     nationality: list[str]
     occupations: list[str]
@@ -271,9 +266,24 @@ class Author(AuthorRef):
 
 @model
 class Language:
-    code: str
+    language: str
     name: str
-    works: int
+    work_count: int
+
+
+@model
+class Change:
+    kind: Literal["work", "author", "series"]
+    id: int
+    changed: int
+
+
+@model
+class Changes:
+    catalogue: str
+    total: int
+    results: list[Change]
+    next: str | None
 
 
 @model

@@ -35,6 +35,8 @@ bookinfo.works([82563, 82537])  # up to 100 books at once
 bookinfo.similar(82563, limit=5)  # books like this one
 bookinfo.recommend([82563, 27482])  # books like all of these, up to 10
 bookinfo.random(tag="fantasy", cover=True)
+bookinfo.editions(82563, language="de", limit=50)  # editions page by page
+bookinfo.find_works("ol:OL82563W")  # books behind an id of another site
 ```
 
 ## Search and browse
@@ -44,8 +46,9 @@ bookinfo.search("dune", tag="science-fiction", year_to=1970, limit=100)
 bookinfo.catalogue("de", tag="fantasy", sort="rating")  # most read books of a language
 bookinfo.suggest("tolk")  # autocomplete: authors and books
 bookinfo.tags()  # genres and topics with book counts
-bookinfo.tag("fantasy")  # its label and book count in every language
+bookinfo.tag("fantasy")  # the tag in every language, with label and book count
 bookinfo.languages()
+bookinfo.changes(1766500000).results  # what readers corrected since then
 ```
 
 | Option | Meaning |
@@ -55,8 +58,8 @@ bookinfo.languages()
 | `year_from`, `year_to` | First published between these years |
 | `cover` | `True` for books with a cover, `False` for books without |
 | `limit`, `page` | Up to 250 books per page, and the first 2,500 books |
-| `cursor` | How many books to skip instead of `page`, to go further than 2,500 in `catalogue` and `author_works` |
-| `sort` | `popular`, `year`, `newest`, `title` or `rating`, in `catalogue` and `author_works` |
+| `cursor` | How many books to skip instead of `page`, to go further than 2,500 in `catalogue`, `author_works`, `editions` and `changes` |
+| `sort` | `popular`, `year`, `newest`, `title` or `rating`, in `search`, `catalogue` and `author_works` |
 
 Options set to `None` are ignored, so optional filters can be passed straight through.
 
@@ -65,6 +68,7 @@ Options set to `None` are ignored, so optional filters can be passed straight th
 ```python
 hit = bookinfo.search_authors("tolkien")[0]
 author = bookinfo.author(hit.id)  # bio, life dates, awards, links
+bookinfo.authors([23919, 79034])  # up to 100 authors at once
 bookinfo.author_works(hit.id, sort="year")
 
 hit = bookinfo.search_series("discworld", language="en")[0]
@@ -138,6 +142,13 @@ client to change that:
 books = bookinfo.BookInfo(timeout=30, retries=5)
 books.search("foundation")
 ```
+
+## Upgrading from 3
+
+- `works` is `work_count` on authors found by a search, tags and languages, and
+  `language.code` is `language.language`.
+- `tag()` returns a list with the tag of every language.
+- `identifiers` is gone, use `records`. `edition.price` is gone, use `edition.list_price`.
 
 ## Upgrading from 2
 

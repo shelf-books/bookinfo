@@ -36,21 +36,20 @@ func New() *Client {
 	}
 }
 
-// Search finds books by title, author or ISBN. It uses every option but Sort.
+// Search finds books by title, author or ISBN. It uses every option.
 func (c *Client) Search(ctx context.Context, query string, options *Options) ([]Book, error) {
 	parameters := options.query()
 	parameters.Set("q", query)
 	return list[Book](ctx, c, "/search", parameters)
 }
 
-// Suggest completes the text of a search box. It uses Language.
+// Suggest completes the text of a search box. It uses Language and Limit.
 func (c *Client) Suggest(
 	ctx context.Context, query string, options *Options,
 ) ([]Suggestion, error) {
 	parameters := options.query()
 	parameters.Set("q", query)
-	answer, err := get[struct{ Suggestions []Suggestion }](ctx, c, "/suggest", parameters)
-	return answer.Suggestions, err
+	return list[Suggestion](ctx, c, "/suggest", parameters)
 }
 
 // Work returns everything known about a book. It uses Language.
@@ -65,9 +64,24 @@ func (c *Client) Works(ctx context.Context, ids []int, options *Options) ([]Book
 	return list[Book](ctx, c, "/works", parameters)
 }
 
+// FindWorks returns the books that an id of another site belongs to, like
+// "ol:OL893414W". It uses Language.
+func (c *Client) FindWorks(
+	ctx context.Context, record string, options *Options,
+) ([]Book, error) {
+	parameters := options.query()
+	parameters.Set("record", record)
+	return list[Book](ctx, c, "/works", parameters)
+}
+
+// Editions returns the editions of a book. It uses Language, Limit, Page and Cursor.
+func (c *Client) Editions(ctx context.Context, id int, options *Options) ([]Edition, error) {
+	return list[Edition](ctx, c, fmt.Sprintf("/works/%d/editions", id), options.query())
+}
+
 // Similar returns books like this one. It uses Language and Limit.
 func (c *Client) Similar(ctx context.Context, id int, options *Options) ([]Book, error) {
-	return list[Book](ctx, c, fmt.Sprintf("/similar/%d", id), options.query())
+	return c.Recommend(ctx, []int{id}, options)
 }
 
 // Recommend returns books like all of up to 10 books. It uses Language and Limit.
@@ -79,7 +93,17 @@ func (c *Client) Recommend(ctx context.Context, ids []int, options *Options) ([]
 
 // Random returns a popular book. It uses Language and the filters.
 func (c *Client) Random(ctx context.Context, options *Options) (Book, error) {
-	return get[Book](ctx, c, "/random", options.query())
+	parameters := options.query()
+	parameters.Set("sort", string(SortRandom))
+	parameters.Set("limit", "1")
+	books, err := list[Book](ctx, c, "/search", parameters)
+	if err != nil {
+		return Book{}, err
+	}
+	if len(books) == 0 {
+		return Book{}, &Error{Status: 404, Code: "not_found", Message: "No book matches"}
+	}
+	return books[0], nil
 }
 
 // ISBN returns the book behind an ISBN-10 or ISBN-13, dashes allowed.
@@ -111,10 +135,16 @@ func (c *Client) ISBNs(ctx context.Context, isbns []string) (map[string]Book, er
 
 // CheckISBN validates any ISBN and converts between ISBN-10 and ISBN-13.
 func (c *Client) CheckISBN(ctx context.Context, isbn string) (ISBNCheck, error) {
-	return get[ISBNCheck](ctx, c, "/isbn/"+url.PathEscape(isbn)+"/check", nil)
+	type forms struct{ ISBN, ISBN10 string }
+	type answer struct{ Results, Missing []forms }
+	found, err := get[answer](ctx, c, "/isbn", url.Values{"isbns": {isbn}})
+	for _, forms := range append(found.Results, found.Missing...) {
+		return ISBNCheck{Valid: true, ISBN13: forms.ISBN, ISBN10: forms.ISBN10}, err
+	}
+	return ISBNCheck{}, err
 }
 
-// SearchAuthors finds authors by name. It uses Limit.
+// SearchAuthors finds authors by name. It uses Limit, Page and Cursor.
 func (c *Client) SearchAuthors(
 	ctx context.Context, query string, options *Options,
 ) ([]AuthorHit, error) {
@@ -123,18 +153,29 @@ func (c *Client) SearchAuthors(
 	return list[AuthorHit](ctx, c, "/authors", parameters)
 }
 
+// Authors returns up to 100 authors and skips unknown ids.
+func (c *Client) Authors(ctx context.Context, ids []int) ([]AuthorHit, error) {
+	return list[AuthorHit](ctx, c, "/authors", url.Values{"ids": {joined(ids)}})
+}
+
+// FindAuthors returns the authors that an id of another site belongs to, like
+// "ol:OL79034A".
+func (c *Client) FindAuthors(ctx context.Context, record string) ([]AuthorHit, error) {
+	return list[AuthorHit](ctx, c, "/authors", url.Values{"record": {record}})
+}
+
 // Author returns everything known about an author. It uses Language.
 func (c *Client) Author(ctx context.Context, id int, options *Options) (Author, error) {
 	return get[Author](ctx, c, fmt.Sprintf("/authors/%d", id), options.query())
 }
 
-// AuthorWorks returns the books of an author. It uses Sort and the same options as
-// [Client.Search].
+// AuthorWorks returns the books of an author. It uses the same options as
+// [Client.Search], but not [SortRandom].
 func (c *Client) AuthorWorks(ctx context.Context, id int, options *Options) ([]Book, error) {
 	return list[Book](ctx, c, fmt.Sprintf("/authors/%d/works", id), options.query())
 }
 
-// SearchSeries finds series by name. It uses Language and Limit.
+// SearchSeries finds series by name. It uses Language, Limit, Page and Cursor.
 func (c *Client) SearchSeries(
 	ctx context.Context, query string, options *Options,
 ) ([]SeriesHit, error) {
@@ -153,36 +194,58 @@ func (c *Client) Series(ctx context.Context, id int, options *Options) (Series, 
 func (c *Client) Catalogue(
 	ctx context.Context, language string, options *Options,
 ) ([]Book, error) {
-	return list[Book](ctx, c, "/catalogue/"+url.PathEscape(language), options.query())
+	parameters := options.query()
+	parameters.Set("language", language)
+	return list[Book](ctx, c, "/search", parameters)
 }
 
 // Tags returns every tag of a language, English by default, with its number of
 // books. It uses Language.
 func (c *Client) Tags(ctx context.Context, options *Options) ([]CatalogueTag, error) {
-	answer, err := get[struct{ Tags []CatalogueTag }](ctx, c, "/tags", options.query())
-	return answer.Tags, err
+	return list[CatalogueTag](ctx, c, "/tags", options.query())
 }
 
 // Tag returns the label of a tag and its number of books in every language.
 func (c *Client) Tag(ctx context.Context, slug string) (TagDetails, error) {
-	return get[TagDetails](ctx, c, "/tags/"+url.PathEscape(slug), nil)
+	type entry struct {
+		Category string
+		TagLanguage
+	}
+	entries, err := list[entry](ctx, c, "/tags", url.Values{"slug": {slug}})
+	if err != nil {
+		return TagDetails{}, err
+	}
+
+	tag := TagDetails{Slug: slug}
+	for _, entry := range entries {
+		tag.Category = entry.Category
+		tag.Languages = append(tag.Languages, entry.TagLanguage)
+	}
+	return tag, nil
 }
 
 // Languages returns every language with its number of books.
 func (c *Client) Languages(ctx context.Context) ([]Language, error) {
-	answer, err := get[struct{ Languages []Language }](ctx, c, "/languages", nil)
-	return answer.Languages, err
+	return list[Language](ctx, c, "/languages", nil)
+}
+
+// Changes returns what readers corrected since a time. It uses Limit, Page and Cursor.
+func (c *Client) Changes(
+	ctx context.Context, since time.Time, options *Options,
+) (Changes, error) {
+	parameters := options.query()
+	parameters.Set("since", strconv.FormatInt(since.Unix(), 10))
+	return get[Changes](ctx, c, "/changes", parameters)
 }
 
 // Facts returns what book websites state about an entry. An empty site stands for
 // every site.
 func (c *Client) Facts(ctx context.Context, kind Kind, id int, site string) (Facts, error) {
-	kinds := map[Kind]string{KindWork: "works", KindAuthor: "authors", KindSeries: "series"}
 	query := url.Values{}
 	if site != "" {
 		query.Set("site", site)
 	}
-	return get[Facts](ctx, c, fmt.Sprintf("/facts/%s/%d", kinds[kind], id), query)
+	return get[Facts](ctx, c, fmt.Sprintf("/facts/%s/%d", kind, id), query)
 }
 
 // FindFacts returns the entries that a book website's own id belongs to.
@@ -190,7 +253,7 @@ func (c *Client) FindFacts(
 	ctx context.Context, site string, kind Kind, siteID string,
 ) ([]Facts, error) {
 	query := url.Values{"site": {site}, "kind": {string(kind)}, "id": {siteID}}
-	return list[Facts](ctx, c, "/facts/find", query)
+	return list[Facts](ctx, c, "/facts", query)
 }
 
 // Suspects returns entries whose facts look wrong.

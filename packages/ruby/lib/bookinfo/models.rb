@@ -25,9 +25,7 @@ module Bookinfo
   Stats = Model.define(:readers, :ratings, :editions, rating: nil)
   Text = Model.define(:language, :text)
   Tag = Model.define(:slug, :label)
-  CatalogueTag = Model.define(:slug, :label, :category, :works)
-  TagLanguage = Model.define(:code, :label, :works)
-  TagDetails = Model.define(:slug, :category, languages: [TagLanguage])
+  CatalogueTag = Model.define(:slug, :label, :category, :language, :work_count)
   Contributor = Model.define(:role, :name)
   Link = Model.define(:label, :url)
   Award = Model.define(:name, result: nil, year: nil)
@@ -39,15 +37,15 @@ module Bookinfo
   Price = Model.define(:amount, :currency, :date)
   Offer = Model.define(:store, :url, country: nil, price: Price)
   LanguageTitle = Model.define(:language, :title)
-  Language = Model.define(:code, :name, :works)
+  Language = Model.define(:language, :name, :work_count)
   IsbnCheck = Model.define(:valid, isbn13: nil, isbn10: nil)
   SeriesHit = Model.define(:id, :name, :language, :volumes)
-  AuthorHit = Model.define(:id, :name, :works, born: nil, photo: false)
+  AuthorHit = Model.define(:id, :name, :work_count, born: nil, photo: false)
   Suggestion = Model.define(:kind, :id, :label, language: nil, author: nil, year: nil)
 
   Edition = Model.define(
     isbn: nil, year: nil, publisher: nil, formats: [].freeze, pages: nil,
-    language: nil, translator: nil, narrator: nil, price: nil, list_price: Amount,
+    language: nil, translator: nil, narrator: nil, list_price: Amount,
     cover: nil, identifier: nil
   )
 
@@ -63,7 +61,7 @@ module Bookinfo
     languages: [LanguageTitle], description: Text, translated: false, descriptions: [Text],
     titles: [Text], original_title: nil, original_language: nil, first_published: nil,
     tags: [Tag], series: SeriesPlace, translators: [].freeze, contributors: [Contributor],
-    identifiers: [].freeze, records: [Record], isbns: [].freeze, editions: [Edition],
+    records: [Record], isbns: [].freeze, editions: [Edition],
     form: nil, audience: nil, pages: nil, words: nil, narration: nil, pace: nil, settings: [].freeze,
     periods: [].freeze, characters: [].freeze, content_notes: [].freeze,
     adaptations: [Adaptation], related: [RelatedWork], awards: [Award], links: [Link],
@@ -74,12 +72,14 @@ module Bookinfo
     :id, :name,
     work_count: nil, names: [].freeze, legal_name: nil, born: nil, died: nil,
     birth_date: nil, death_date: nil, birthplace: nil, deathplace: nil, bio: nil,
-    translated: false, bios: [Text], photo: false, identifiers: [].freeze,
-    records: [Record],
+    translated: false, bios: [Text], photo: false, records: [Record],
     nationality: [].freeze, occupations: [].freeze, education: [].freeze,
     writing_languages: [].freeze, influences: [].freeze, movements: [].freeze,
     awards: [Award], links: [Link]
   )
+
+  Change = Model.define(:kind, :id, :changed)
+  Changes = Model.define(:catalogue, :total, results: [Change], next: nil)
 
   Fact = Model.define(:field, :value, :sites, detail: nil)
   SiteRecord = Model.define(:site, :id, :url, :fetched, facts: [Fact])

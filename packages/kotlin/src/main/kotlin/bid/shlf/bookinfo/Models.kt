@@ -69,19 +69,8 @@ data class CatalogueTag(
     val slug: String,
     val label: String,
     val category: String,
-    val works: Int,
-)
-
-/** A tag in the catalogue of one language. */
-@Serializable
-data class TagLanguage(val code: String, val label: String, val works: Int)
-
-/** A tag in every catalogue, most used first. */
-@Serializable
-data class TagDetails(
-    val slug: String,
-    val category: String,
-    val languages: List<TagLanguage>,
+    val language: String,
+    val workCount: Int,
 )
 
 @Serializable
@@ -245,7 +234,7 @@ data class Series(
 data class AuthorHit(
     override val id: Int,
     override val name: String,
-    val works: Int,
+    val workCount: Int,
     val born: Int? = null,
     override val photo: Boolean = false,
 ) : AuthorEntry
@@ -280,7 +269,23 @@ data class Author(
 ) : AuthorEntry
 
 @Serializable
-data class Language(val code: String, val name: String, val works: Int)
+data class Language(val language: String, val name: String, val workCount: Int)
+
+/** An entry that readers corrected, [changed] in Unix seconds. */
+@Serializable
+data class Change(val kind: Kind, val id: Int, val changed: Long)
+
+/**
+ * Changes from the oldest on. A new release of the [catalogue] can change every entry.
+ * [next] is the cursor of the next page.
+ */
+@Serializable
+data class Changes(
+    val catalogue: String,
+    val total: Int,
+    val results: List<Change>,
+    val next: String? = null,
+)
 
 /** [sites] is how many independent sites state it, 0 for derived facts. */
 @Serializable
@@ -327,13 +332,10 @@ internal data class Results<Result>(val results: List<Result>)
 internal data class IsbnMatch(val isbn: String, val book: Book)
 
 @Serializable
-internal data class Suggestions(val suggestions: List<Suggestion>)
+internal data class Isbn(val isbn: String, val isbn10: String? = null)
 
 @Serializable
-internal data class Tags(val tags: List<CatalogueTag>)
-
-@Serializable
-internal data class Languages(val languages: List<Language>)
+internal data class Isbns(val results: List<Isbn>, val missing: List<Isbn>)
 
 @Serializable
 internal data class Failure(val code: String? = null, val message: String? = null)

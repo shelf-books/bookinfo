@@ -27,22 +27,30 @@ module Bookinfo
     end
 
     # Filters: language, author (id), tag, year_from, year_to, cover, limit, page,
-    # cursor (how many books to skip, instead of page).
+    # cursor (how many books to skip, instead of page). Sort by :popular, :year, :newest,
+    # :title, :rating or :random.
     def search(query = "", **options) = books("/search", q: query, **options)
 
-    def suggest(query, language: nil)
-      list(Suggestion, "/suggest", :suggestions, q: query, language:)
-    end
+    def suggest(query, **options) = list(Suggestion, "/suggest", q: query, **options)
 
     def work(id, language: nil) = Work.from(get("/works/#{id}", language:))
 
     def works(ids, language: nil) = books("/works", ids:, language:)
 
-    def similar(id, **options) = books("/similar/#{id}", **options)
+    # The books that an id of another site belongs to, like "ol:OL893414W".
+    def find_works(record, language: nil) = books("/works", record:, language:)
+
+    # Takes language, limit, page and cursor.
+    def editions(id, **options) = list(Edition, "/works/#{id}/editions", **options)
+
+    def similar(id, **options) = recommend([id], **options)
 
     def recommend(ids, **options) = books("/recommend", ids:, **options)
 
-    def random(**filters) = Book.from(get("/random", **filters))
+    def random(**filters)
+      search(**filters, sort: :random, limit: 1).first ||
+        raise(NotFoundError.new(404, "not_found", "No book matches"))
+    end
 
     def isbn(isbn) = Book.from(get("/isbn/#{escape(isbn)}").fetch(:book))
 
@@ -53,38 +61,45 @@ module Bookinfo
     end
 
     # Validates any ISBN and converts between ISBN-10 and ISBN-13.
-    def check_isbn(isbn) = IsbnCheck.from(get("/isbn/#{escape(isbn)}/check"))
+    def check_isbn(isbn)
+      found = get("/isbn", isbns: isbn).values_at(:results, :missing).flatten.first
+      IsbnCheck.new(valid: !found.nil?, isbn13: found&.fetch(:isbn), isbn10: found&.dig(:isbn10))
+    end
 
-    def search_authors(query, limit: nil) = list(AuthorHit, "/authors", q: query, limit:)
+    def search_authors(query, **options) = list(AuthorHit, "/authors", q: query, **options)
+
+    def authors(ids) = list(AuthorHit, "/authors", ids:)
+
+    # The authors that an id of another site belongs to, like "ol:OL79034A".
+    def find_authors(record) = list(AuthorHit, "/authors", record:)
 
     def author(id, language: nil) = Author.from(get("/authors/#{id}", language:))
 
-    # Takes the filters of search. Sort by :popular, :year, :newest, :title or :rating.
+    # Takes the options of search, but does not sort by :random.
     def author_works(id, **options) = books("/authors/#{id}/works", **options)
 
     def search_series(query, **options) = list(SeriesHit, "/series", q: query, **options)
 
     def series(id, language: nil) = Series.from(get("/series/#{id}", language:))
 
-    # Most read books of a language, with the filters of search and the sort of
-    # author_works.
-    def catalogue(language, **options) = books("/catalogue/#{escape(language)}", **options)
+    # Most read books of a language, with the options of search.
+    def catalogue(language, **options) = search(language:, **options)
 
-    def tags(language: nil) = list(CatalogueTag, "/tags", :tags, language:)
+    def tags(language: nil) = list(CatalogueTag, "/tags", language:)
 
-    # A tag with its label and number of books in every language.
-    def tag(slug) = TagDetails.from(get("/tags/#{escape(slug)}"))
+    # A tag in every language, most used first.
+    def tag(slug) = list(CatalogueTag, "/tags", slug:)
 
-    def languages = list(Language, "/languages", :languages)
+    def languages = list(Language, "/languages")
+
+    # What readers corrected since a time. Takes limit, page and cursor.
+    def changes(since, **options) = Changes.from(get("/changes", since: since.to_i, **options))
 
     # What book websites state about a :work, an :author or a :series.
-    def facts(kind, id, site: nil)
-      kinds = (kind.to_s == "series") ? kind : "#{kind}s"
-      Facts.from(get("/facts/#{kinds}/#{id}", site:))
-    end
+    def facts(kind, id, site: nil) = Facts.from(get("/facts/#{kind}/#{id}", site:))
 
     # The entries that a book website's own id belongs to.
-    def find_facts(site, kind, id) = list(Facts, "/facts/find", site:, kind:, id:)
+    def find_facts(site, kind, id) = list(Facts, "/facts", site:, kind:, id:)
 
     # Entries whose facts look wrong. Takes check, kind, limit and cursor, the next
     # of the previous answer.
@@ -113,8 +128,8 @@ module Bookinfo
 
     def books(path, **) = list(Book, path, **)
 
-    def list(model, path, key = :results, **)
-      get(path, **).fetch(key).map { |entry| model.from(entry) }
+    def list(model, path, **)
+      get(path, **).fetch(:results).map { |entry| model.from(entry) }
     end
 
     def get(path, **parameters)

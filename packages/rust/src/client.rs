@@ -1,8 +1,8 @@
 use crate::http::{self, Attempt, USER_AGENT};
 use crate::{
-    Author, AuthorHit, Book, CatalogueTag, Error, Facts, IsbnCheck, Kind, Language,
-    Options, Result, Series, SeriesHit, Suggestion, SuspectOptions, Suspects, TagDetails,
-    Work,
+    Author, AuthorHit, Book, CatalogueTag, Changes, Edition, Error, Facts, IsbnCheck,
+    Kind, Language, Options, Result, Series, SeriesHit, Sort, Suggestion, SuspectOptions,
+    Suspects, Work,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -21,18 +21,15 @@ struct Results<T> {
 }
 
 #[derive(Deserialize)]
-struct Suggestions {
-    suggestions: Vec<Suggestion>,
+struct Isbn {
+    isbn: String,
+    isbn10: Option<String>,
 }
 
 #[derive(Deserialize)]
-struct Tags {
-    tags: Vec<CatalogueTag>,
-}
-
-#[derive(Deserialize)]
-struct Languages {
-    languages: Vec<Language>,
+struct Isbns {
+    results: Vec<Isbn>,
+    missing: Vec<Isbn>,
 }
 
 #[derive(Deserialize)]
@@ -86,15 +83,14 @@ impl Client {
         Client { retries, ..self }
     }
 
-    /// Finds books by title, author or ISBN. Uses every option but `sort`.
+    /// Finds books by title, author or ISBN. Uses every option.
     pub fn search(&self, query: &str, options: Options<'_>) -> Result<Vec<Book>> {
         self.list("search", &[("q", query)], options)
     }
 
-    /// Completes the text of a search box. Uses `language`.
+    /// Completes the text of a search box. Uses `language` and `limit`.
     pub fn suggest(&self, query: &str, options: Options<'_>) -> Result<Vec<Suggestion>> {
-        let found: Suggestions = self.get("suggest", &[("q", query)], options)?;
-        Ok(found.suggestions)
+        self.list("suggest", &[("q", query)], options)
     }
 
     /// Everything known about a book. Uses `language`.
@@ -107,9 +103,20 @@ impl Client {
         self.list("works", &[("ids", &joined(ids))], options)
     }
 
+    /// The books that an id of another site belongs to, like `ol:OL893414W`. Uses
+    /// `language`.
+    pub fn find_works(&self, record: &str, options: Options<'_>) -> Result<Vec<Book>> {
+        self.list("works", &[("record", record)], options)
+    }
+
+    /// The editions of a book. Uses `language`, `limit`, `page` and `cursor`.
+    pub fn editions(&self, id: u32, options: Options<'_>) -> Result<Vec<Edition>> {
+        self.list(&format!("works/{id}/editions"), &[], options)
+    }
+
     /// Books like this one. Uses `language` and `limit`.
     pub fn similar(&self, id: u32, options: Options<'_>) -> Result<Vec<Book>> {
-        self.list(&format!("similar/{id}"), &[], options)
+        self.recommend(&[id], options)
     }
 
     /// Books like all of up to 10 books. Uses `language` and `limit`.
@@ -119,7 +126,17 @@ impl Client {
 
     /// A popular book. Uses `language` and the filters.
     pub fn random(&self, options: Options<'_>) -> Result<Book> {
-        self.get("random", &[], options)
+        let options = Options {
+            sort: Some(Sort::Random),
+            limit: Some(1),
+            ..options
+        };
+        let book = self.search("", options)?.pop();
+        book.ok_or_else(|| Error::Api {
+            status: 404,
+            code: "not_found".to_string(),
+            message: "No book matches".to_string(),
+        })
     }
 
     /// The book behind an ISBN-10 or ISBN-13, dashes allowed.
@@ -142,11 +159,16 @@ impl Client {
 
     /// Validates any ISBN and converts between ISBN-10 and ISBN-13.
     pub fn check_isbn(&self, isbn: &str) -> Result<IsbnCheck> {
-        let path = format!("isbn/{}/check", segment(isbn));
-        self.get(&path, &[], Options::default())
+        let found: Isbns = self.get("isbn", &[("isbns", isbn)], Options::default())?;
+        let known = found.results.into_iter().chain(found.missing).next();
+        Ok(known.map_or_else(IsbnCheck::default, |found| IsbnCheck {
+            valid: true,
+            isbn13: Some(found.isbn),
+            isbn10: found.isbn10,
+        }))
     }
 
-    /// Finds authors by name. Uses `limit`.
+    /// Finds authors by name. Uses `limit`, `page` and `cursor`.
     pub fn search_authors(
         &self,
         query: &str,
@@ -155,17 +177,27 @@ impl Client {
         self.list("authors", &[("q", query)], options)
     }
 
+    /// Up to 100 authors, skipping unknown ids.
+    pub fn authors(&self, ids: &[u32]) -> Result<Vec<AuthorHit>> {
+        self.list("authors", &[("ids", &joined(ids))], Options::default())
+    }
+
+    /// The authors that an id of another site belongs to, like `ol:OL79034A`.
+    pub fn find_authors(&self, record: &str) -> Result<Vec<AuthorHit>> {
+        self.list("authors", &[("record", record)], Options::default())
+    }
+
     /// Everything known about an author. Uses `language`.
     pub fn author(&self, id: u32, options: Options<'_>) -> Result<Author> {
         self.get(&format!("authors/{id}"), &[], options)
     }
 
-    /// The books of an author. Uses every option.
+    /// The books of an author. Uses every option, but not [`Sort::Random`].
     pub fn author_works(&self, id: u32, options: Options<'_>) -> Result<Vec<Book>> {
         self.list(&format!("authors/{id}/works"), &[], options)
     }
 
-    /// Finds series by name. Uses `language` and `limit`.
+    /// Finds series by name. Uses `language`, `limit`, `page` and `cursor`.
     pub fn search_series(
         &self,
         query: &str,
@@ -181,36 +213,46 @@ impl Client {
 
     /// The most read books of a language. Uses every option but `language`.
     pub fn catalogue(&self, language: &str, options: Options<'_>) -> Result<Vec<Book>> {
-        self.list(&format!("catalogue/{}", segment(language)), &[], options)
+        let language = Some(language);
+        self.search(
+            "",
+            Options {
+                language,
+                ..options
+            },
+        )
     }
 
     /// Every tag of a language, English by default, with its number of books.
     /// Uses `language`.
     pub fn tags(&self, options: Options<'_>) -> Result<Vec<CatalogueTag>> {
-        let found: Tags = self.get("tags", &[], options)?;
-        Ok(found.tags)
+        self.list("tags", &[], options)
     }
 
-    /// The label of a tag and its number of books in every language.
-    pub fn tag(&self, slug: &str) -> Result<TagDetails> {
-        self.get(&format!("tags/{}", segment(slug)), &[], Options::default())
+    /// A tag in every language, most used first.
+    pub fn tag(&self, slug: &str) -> Result<Vec<CatalogueTag>> {
+        self.list("tags", &[("slug", slug)], Options::default())
     }
 
     /// Every language with its number of books.
     pub fn languages(&self) -> Result<Vec<Language>> {
-        let found: Languages = self.get("languages", &[], Options::default())?;
-        Ok(found.languages)
+        self.list("languages", &[], Options::default())
+    }
+
+    /// What readers corrected since a time in Unix seconds. Uses `limit`, `page` and
+    /// `cursor`.
+    pub fn changes(&self, since: u64, options: Options<'_>) -> Result<Changes> {
+        self.get("changes", &[("since", &since.to_string())], options)
     }
 
     /// What book websites state about an entry, or only what `site` states.
     pub fn facts(&self, kind: Kind, id: u32, site: Option<&str>) -> Result<Facts> {
-        let kinds = match kind {
-            Kind::Work => "works",
-            Kind::Author => "authors",
-            Kind::Series => "series",
-        };
         let query: Vec<_> = site.map(|site| ("site", site)).into_iter().collect();
-        self.get(&format!("facts/{kinds}/{id}"), &query, Options::default())
+        self.get(
+            &format!("facts/{}/{id}", kind.name()),
+            &query,
+            Options::default(),
+        )
     }
 
     /// The entries that a book website's own id belongs to.
@@ -221,7 +263,7 @@ impl Client {
         site_id: &str,
     ) -> Result<Vec<Facts>> {
         let query = [("site", site), ("kind", kind.name()), ("id", site_id)];
-        self.list("facts/find", &query, Options::default())
+        self.list("facts", &query, Options::default())
     }
 
     /// Entries whose facts look wrong.

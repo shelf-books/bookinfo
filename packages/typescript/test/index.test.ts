@@ -24,32 +24,46 @@ function clientWith(replies: Reply[], options = {}) {
 }
 
 test('calls build the documented url', async () => {
-  const { books, urls } = clientWith([json({ results: [], suggestions: [] })]);
+  const { books, urls } = clientWith([json({ results: [], missing: [] })]);
 
   await books.search('dune', { tag: 'sci fi', yearTo: 1970, cover: true });
   await books.works([1, 2]);
   await books.isbn('0-306/40615 2');
-  await books.catalogue('de', { page: 2, sort: 'rating', language: undefined } as object);
-  await books.suggest('tolk', { language: 'de' });
+  await books.catalogue('de', { page: 2, sort: 'rating' });
+  await books.suggest('tolk', { language: 'de', limit: 5 });
   await books.tag('sci fi');
   await books.search('dune', { limit: 250, cursor: 2500 });
   await books.facts('work', 5, { site: 'goodreads' });
   await books.facts('series', 5);
   await books.findFacts('wikidata', 'author', 'Q1');
   await books.suspects({ check: 'birth_dates', cursor: '20' });
+  await books.similar(4, { limit: 3 });
+  await books.findWorks('ol:OL1W');
+  await books.editions(5, { language: 'de', cursor: 20 });
+  await books.authors([1, 2]);
+  await books.findAuthors('ol:OL1A');
+  await books.changes(1766500000, { limit: 250 });
+  await assert.rejects(books.random({ cover: false }), { code: 'not_found' });
 
   assert.deepEqual(urls, [
     `${API}/search?q=dune&tag=sci+fi&year_to=1970&cover=true`,
     `${API}/works?ids=1%2C2`,
     `${API}/isbn/0-306%2F40615%202`,
-    `${API}/catalogue/de?page=2&sort=rating`,
-    `${API}/suggest?q=tolk&language=de`,
-    `${API}/tags/sci%20fi`,
+    `${API}/search?q=&page=2&sort=rating&language=de`,
+    `${API}/suggest?q=tolk&language=de&limit=5`,
+    `${API}/tags?slug=sci+fi`,
     `${API}/search?q=dune&limit=250&cursor=2500`,
-    `${API}/facts/works/5?site=goodreads`,
+    `${API}/facts/work/5?site=goodreads`,
     `${API}/facts/series/5`,
-    `${API}/facts/find?site=wikidata&kind=author&id=Q1`,
+    `${API}/facts?site=wikidata&kind=author&id=Q1`,
     `${API}/facts/suspects?check=birth_dates&cursor=20`,
+    `${API}/recommend?ids=4&limit=3`,
+    `${API}/works?record=ol%3AOL1W`,
+    `${API}/works/5/editions?language=de&cursor=20`,
+    `${API}/authors?ids=1%2C2`,
+    `${API}/authors?record=ol%3AOL1A`,
+    `${API}/changes?since=1766500000&limit=250`,
+    `${API}/search?q=&cover=false&sort=random&limit=1`,
   ]);
 });
 
@@ -90,7 +104,7 @@ test('temporary failures are retried after the time the server asks for', async 
   const { books, urls } = clientWith([
     failure(429, 'rate_limited', wait),
     failure(503, 'unavailable', wait),
-    json({ languages: [] }),
+    json({ results: [] }),
   ]);
 
   assert.deepEqual(await books.languages(), []);
@@ -101,7 +115,7 @@ test('a custom fetch is called without a receiver', async () => {
   const receivers: unknown[] = [];
   const fetch = async function (this: unknown) {
     receivers.push(this);
-    return json({ languages: [] });
+    return json({ results: [] });
   };
 
   await new BookInfo({ fetch }).languages();
@@ -138,6 +152,18 @@ test('lists and lookups return their books', async () => {
   assert.deepEqual(await books.isbn('978'), book);
 });
 
+test('isbns are checked and converted', async () => {
+  const isbn = { isbn: '9780306406157', isbn10: '0306406152' };
+  const { books } = clientWith([
+    json({ results: [], missing: [isbn] }),
+    json({ results: [], missing: [], invalid: ['123'] }),
+  ]);
+
+  const valid = { valid: true, isbn13: '9780306406157', isbn10: '0306406152' };
+  assert.deepEqual(await books.checkIsbn('0-306-40615-2'), valid);
+  assert.deepEqual(await books.checkIsbn('123'), { valid: false });
+});
+
 test('image urls follow the base url', () => {
   const books = new BookInfo({ baseUrl: 'http://localhost:8080/' });
   const book = { id: 5, language: 'en', title: 'Dune', authors: [] };
@@ -172,8 +198,13 @@ test('the real api matches the types', { skip: !live }, async () => {
   assert.equal(work.authors[0]!.name, 'J. K. Rowling');
   assert.equal(series.works[1]!.position, 2);
   assert.equal((await books.catalogue('en', { limit: 1 })).length, 1);
-  assert.ok((await books.tags())[0]!.works > 0);
-  assert.ok((await books.tag('fantasy')).languages[0]!.works > 0);
+  assert.ok((await books.tags())[0]!.workCount > 0);
+  assert.ok((await books.tag('fantasy'))[0]!.workCount > 0);
+  assert.equal((await books.findWorks('ol:OL82563W'))[0]!.id, 82563);
+  assert.equal((await books.editions(work.id, { limit: 2 })).length, 2);
+  assert.ok((await books.random({ tag: 'fantasy' })).title);
+  assert.ok((await books.changes(0)).catalogue);
+  assert.equal((await books.checkIsbn('0-306-40615-2')).isbn13, '9780306406157');
   assert.ok(work.records![0]!.url);
 
   const facts = await books.facts('author', work.authors[0]!.id);

@@ -66,25 +66,8 @@ pub struct CatalogueTag {
     pub slug: String,
     pub label: String,
     pub category: String,
-    pub works: u32,
-}
-
-/// A tag in the catalogue of one language.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
-#[non_exhaustive]
-pub struct TagLanguage {
-    pub code: String,
-    pub label: String,
-    pub works: u32,
-}
-
-/// A tag in every catalogue, most used first.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
-#[non_exhaustive]
-pub struct TagDetails {
-    pub slug: String,
-    pub category: String,
-    pub languages: Vec<TagLanguage>,
+    pub language: String,
+    pub work_count: u32,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -174,9 +157,6 @@ pub struct Edition {
     pub translator: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub narrator: Option<String>,
-    /// As printed. Prefer `list_price`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub price: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list_price: Option<ListPrice>,
     /// Open Library cover id.
@@ -251,9 +231,7 @@ pub struct Work {
     pub translators: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub contributors: Vec<Contributor>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub identifiers: Vec<String>,
-    /// The identifiers with the pages behind them.
+    /// Entries in libraries and databases, with the pages behind them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub records: Vec<Record>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -348,7 +326,7 @@ pub struct Series {
 pub struct AuthorHit {
     pub id: u32,
     pub name: String,
-    pub works: u32,
+    pub work_count: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub born: Option<i32>,
     /// Whether [`Client::photo_url`](crate::Client::photo_url) has an image.
@@ -393,9 +371,7 @@ pub struct Author {
     /// Whether [`Client::photo_url`](crate::Client::photo_url) has an image.
     #[serde(deserialize_with = "present", skip_serializing_if = "is_false")]
     pub photo: bool,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub identifiers: Vec<String>,
-    /// The identifiers with the pages behind them.
+    /// Entries in libraries and databases, with the pages behind them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub records: Vec<Record>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -419,9 +395,31 @@ pub struct Author {
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
 #[non_exhaustive]
 pub struct Language {
-    pub code: String,
+    pub language: String,
     pub name: String,
-    pub works: u32,
+    pub work_count: u32,
+}
+
+/// An entry that readers corrected.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Change {
+    pub kind: Kind,
+    pub id: u32,
+    /// Unix seconds of the last change.
+    pub changed: u64,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[non_exhaustive]
+pub struct Changes {
+    /// Release of the catalogue. A new one can change every entry.
+    pub catalogue: String,
+    pub total: u32,
+    /// Oldest change first.
+    pub results: Vec<Change>,
+    /// Whether another page follows.
+    pub more: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]

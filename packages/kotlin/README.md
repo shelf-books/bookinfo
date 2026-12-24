@@ -5,7 +5,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key.
 
 ```kotlin
 dependencies {
-    implementation("bid.shlf:bookinfo:1.0.0")
+    implementation("bid.shlf:bookinfo:2.0.0")
 }
 ```
 
@@ -52,13 +52,16 @@ client.works(listOf(82563, 82537)) // up to 100 books at once
 client.similar(82563)
 client.recommend(listOf(82563, 27482)) // books like all of these, up to 10
 client.random(Filters(tag = "fantasy", cover = true))
+client.editions(82563, language = "de", limit = 50) // page by page
+client.findWorks("ol:OL82563W") // books behind an id of another site
 client.search("lighthouse", Filters(tag = "ghosts,-romance")) // all of these, none of those
 
 client.catalogue("en", Filters(tag = "fantasy"), Sort.RATING) // most read books
 client.suggest("tolk") // autocomplete: authors and books
 client.tags()
-client.tag("fantasy") // its label and book count in every language
+client.tag("fantasy") // the tag in every language, with label and book count
 client.languages()
+client.changes(1766500000).results // what readers corrected since then
 
 client.isbns(listOf("9780747532699")) // map of ISBN-13 to book, known ones only
 client.checkIsbn("0-306-40615-2").isbn13 // 9780306406157
@@ -66,6 +69,7 @@ client.checkIsbn("0-306-40615-2").isbn13 // 9780306406157
 val author = client.searchAuthors("tolkien").first()
 client.author(author.id) // bio, life dates, awards, links
 client.authorWorks(author.id, sort = Sort.YEAR)
+client.authors(listOf(23919, 79034)) // up to 100 authors at once
 
 val series = client.searchSeries("discworld", language = "en").first()
 client.series(series.id).works.forEach { println(it.title) }
@@ -78,8 +82,8 @@ client.bookUrl(book) // pages on shlf.bid, also authorUrl and seriesUrl
 ```
 
 `limit` is up to 250 books per `page`. `cursor`, the number of books to skip, replaces `page`
-and goes past the first 2,500 in `catalogue` and `authorWorks`. Unknown values are `null`,
-unknown lists are empty.
+and goes past the first 2,500 in `catalogue`, `authorWorks`, `editions` and `changes`. Unknown
+values are `null`, unknown lists are empty.
 
 ## Errors
 
@@ -95,6 +99,12 @@ The status is 0 when no answer arrived, and `cause` is then the original `IOExce
 also one thrown by your interceptor. Rate limits, outages and lost connections are retried
 twice, `BookInfo(retries = 5)` changes that. Other failures, like timeouts, are reported
 at once.
+
+## Upgrading from 1
+
+- `works` is `workCount` on `AuthorHit`, `CatalogueTag` and `Language`, and `Language.code` is
+  `Language.language`.
+- `tag` returns a list with the tag of every language.
 
 ## License
 
