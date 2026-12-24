@@ -53,7 +53,7 @@ Bookinfo.book_url(book) # pages on shlf.bid, also author_url and series_url
 ```
 
 `search`, `catalogue`, `author_works` and `random` take the filters `author` (id), `tag`
-(slug from `tags`), `year_from`, `year_to` and `cover`. `search`, `catalogue` and `author_works` return
+(slug from `tags`, or several like `ghosts,-romance`), `year_from`, `year_to` and `cover`. `search`, `catalogue` and `author_works` return
 up to 250 books per `page` with `limit`. A `cursor`, the number of books to skip, replaces
 `page` and goes past the first 2,500 in `catalogue` and `author_works`. Most calls take a `language`. Results are `Data`
 objects. Unknown values are `nil`, unknown lists are empty.

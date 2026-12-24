@@ -51,7 +51,7 @@ bookinfo.languages()
 | Option | Meaning |
 | --- | --- |
 | `language` | Catalogue code like `"en"` or `"de"` |
-| `author`, `tag` | Author id, slug from `tags()` |
+| `author`, `tag` | Author id, slug from `tags()`. `ghosts,-romance` needs one tag and leaves out another |
 | `year_from`, `year_to` | First published between these years |
 | `cover` | `True` for books with a cover, `False` for books without |
 | `limit`, `page` | Up to 250 books per page, and the first 2,500 books |

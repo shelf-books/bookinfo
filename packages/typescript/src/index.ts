@@ -47,7 +47,7 @@ export interface PageOptions extends LimitOptions {
 export interface Filters {
   /** Author id. */
   author?: number | undefined;
-  /** Slug from `tags()`. */
+  /** Slug from `tags()`, or several: `ghosts,-romance` leaves out romance. */
   tag?: string | undefined;
   yearFrom?: number | undefined;
   yearTo?: number | undefined;

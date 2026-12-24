@@ -34,7 +34,8 @@ pub struct Options<'a> {
     pub language: Option<&'a str>,
     /// Author id.
     pub author: Option<u32>,
-    /// Slug from [`Client::tags`](crate::Client::tags).
+    /// Slug from [`Client::tags`](crate::Client::tags), or several: `ghosts,-romance`
+    /// leaves out romance.
     pub tag: Option<&'a str>,
     pub year_from: Option<u32>,
     pub year_to: Option<u32>,

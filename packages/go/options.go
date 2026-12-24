@@ -27,7 +27,7 @@ const (
 type Options struct {
 	Language string // catalogue code like "en" or "de"
 	Author   int    // author id
-	Tag      string // slug from [Client.Tags]
+	Tag      string // slug from [Client.Tags], or several like "ghosts,-romance"
 	YearFrom int
 	YearTo   int
 	Cover    CoverFilter

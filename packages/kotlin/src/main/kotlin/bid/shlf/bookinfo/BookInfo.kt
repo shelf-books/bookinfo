@@ -32,7 +32,10 @@ private val json = Json {
     namingStrategy = JsonNamingStrategy.SnakeCase
 }
 
-/** Which books to return. [author] is an id, [tag] a slug from [BookInfo.tags]. */
+/**
+ * Which books to return. [author] is an id, [tag] a slug from [BookInfo.tags]. Several slugs
+ * with commas must all fit, a `-` leaves books out: `ghosts,-romance`.
+ */
 data class Filters(
     val author: Int? = null,
     val tag: String? = null,

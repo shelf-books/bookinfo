@@ -54,7 +54,7 @@ bookinfo.bookUrl(book); // pages on shlf.bid, also authorUrl and seriesUrl
 ```
 
 `search`, `catalogue`, `authorWorks` and `random` take the filters `author` (id), `tag`
-(slug from `tags()`), `yearFrom`, `yearTo` and `cover`. `search`, `catalogue` and `authorWorks` return
+(slug from `tags()`, or several like `ghosts,-romance`), `yearFrom`, `yearTo` and `cover`. `search`, `catalogue` and `authorWorks` return
 up to 250 books per `page` with `limit`. A `cursor`, the number of books to skip, replaces
 `page` and goes past the first 2,500 in `catalogue` and `authorWorks`. Most calls take a `language`. Values the API does
 not know are missing.

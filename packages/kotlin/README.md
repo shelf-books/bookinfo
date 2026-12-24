@@ -52,6 +52,7 @@ client.works(listOf(82563, 82537)) // up to 100 books at once
 client.similar(82563)
 client.recommend(listOf(82563, 27482)) // books like all of these, up to 10
 client.random(Filters(tag = "fantasy", cover = true))
+client.search("lighthouse", Filters(tag = "ghosts,-romance")) // all of these, none of those
 
 client.catalogue("en", Filters(tag = "fantasy"), Sort.RATING) // most read books
 client.suggest("tolk") // autocomplete: authors and books
