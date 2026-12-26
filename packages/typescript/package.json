@@ -33,9 +33,9 @@
     "prepack": "npm run build"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "prettier": "^3.6.0",
-    "typescript": "^5.9.0"
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   },
   "prettier": {
     "singleQuote": true,
