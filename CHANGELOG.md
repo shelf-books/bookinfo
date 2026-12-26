@@ -5,6 +5,7 @@ What changed for users of each package. Every version is also a
 
 ## Next
 
+- Python: connections are closed right after a failed request.
 - Security: there is a
   [security policy](https://github.com/shelf-books/bookinfo/blob/main/.github/SECURITY.md),
   and CodeQL, Semgrep and a fuzz test check every change.
