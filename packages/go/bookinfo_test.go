@@ -3,10 +3,12 @@ package bookinfo
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -273,4 +275,41 @@ func TestDelaysStayWithinThirtySeconds(t *testing.T) {
 	if delay := (&Error{}).delay(100); delay != 30*time.Second {
 		t.Errorf("got %s after 100 attempts", delay)
 	}
+}
+
+func FuzzAnswers(f *testing.F) {
+	f.Add(200, `{"results":[{"id":1,"title":"Dune"}]}`, "")
+	f.Add(404, `{"error":{"code":"not_found","message":"No such book"}}`, "")
+	f.Add(429, `{"error":[]}`, "-1")
+
+	f.Fuzz(func(t *testing.T, status int, body, retryAfter string) {
+		client := New()
+		client.Retries = 0
+		client.HTTP.Transport = roundTrip(func(*http.Request) (*http.Response, error) {
+			return &http.Response{
+				StatusCode: status,
+				Header:     http.Header{"Retry-After": {retryAfter}},
+				Body:       io.NopCloser(strings.NewReader(body)),
+			}, nil
+		})
+
+		_, err := client.Search(t.Context(), "dune", nil)
+
+		var failure *Error
+		if err != nil && !errors.As(err, &failure) {
+			t.Fatalf("got %T, want *Error", err)
+		}
+		if failure == nil {
+			return
+		}
+		if delay := failure.delay(0); delay < 0 || delay > 30*time.Second {
+			t.Errorf("waits %v", delay)
+		}
+	})
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (r roundTrip) RoundTrip(request *http.Request) (*http.Response, error) {
+	return r(request)
 }

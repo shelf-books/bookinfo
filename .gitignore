@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 dist/
 build/
+packages/kotlin/bin/
 *.egg-info/
 .gradle/
 .kotlin/

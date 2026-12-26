@@ -1,0 +1,7 @@
+root = true
+
+[*.{kt,kts}]
+max_line_length = 90
+ktlint_code_style = intellij_idea
+ktlint_standard_argument-list-wrapping = disabled
+ij_kotlin_packages_to_use_import_on_demand = java.util.*

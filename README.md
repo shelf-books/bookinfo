@@ -1,5 +1,7 @@
 # bookinfo
 
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18793/badge)](https://www.bestpractices.dev/projects/18793)
+
 Look up books from your code: millions of books and authors with series, ISBNs,
 editions, descriptions, ratings, covers and similar books. Free, no API key, no sign-up.
 
@@ -44,7 +46,6 @@ They retry rate limits and outages, and report failures with a status, a code an
 message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api),
 [reference](https://shlf.bid/docs).
 
-
 [![Run in Postman](https://run.pstmn.io/button.svg)](https://god.gw.postman.com/run-collection/60993900-5a48c6de-ba6e-4e22-9f15-0bbbeb5e1551?action=collection%2Ffork&source=rip_markdown&collection-url=entityId%3D60993900-5a48c6de-ba6e-4e22-9f15-0bbbeb5e1551%26entityType%3Dcollection%26workspaceId%3D8bf4b341-2878-4e2b-8e35-98ef9a6a3bb6)
 
 Every request of the API, also as [postman.json](postman.json) to import.
@@ -64,13 +65,12 @@ Wrote a client for another language?
 [Open an issue](https://github.com/shelf-books/bookinfo/issues/new?title=New%20client)
 with a link to it, so it can be added as an official client here and on [shlf.bid/api](https://shlf.bid/api#clients).
 
-## Development
+## Contributing
 
-Each package stands alone and is tested with the usual command of its language. Set
-`BOOKINFO_LIVE=https://shlf.bid` to run the test that calls the real API as well.
-
-A GitHub release tagged `packages/<directory>/v<version>`, like `packages/python/v3.0.0`,
-publishes that package.
+Found a bug or have an idea? [Open an issue](https://github.com/shelf-books/bookinfo/issues).
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) explains how to build, test and change a client,
+and [SECURITY.md](.github/SECURITY.md) how to report a vulnerability privately. What changed
+in each version is in the [changelog](CHANGELOG.md).
 
 ## License
 

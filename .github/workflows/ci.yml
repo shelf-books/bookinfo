@@ -19,13 +19,15 @@ jobs:
         python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - run: uv run ruff check
-      - run: uv run ruff format --check
-      - run: uv run pyright src tests/typing_usage.py
-      - run: uv run pytest
+      - run: uv run --locked ruff check
+      - run: uv run --locked ruff format --check
+      - run: uv run --locked pyright src tests/typing_usage.py
+      - run: uv run --locked pytest -W error
 
   typescript:
     runs-on: ubuntu-latest
@@ -34,6 +36,8 @@ jobs:
         working-directory: packages/typescript
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -49,6 +53,8 @@ jobs:
         working-directory: packages/go
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
@@ -56,6 +62,7 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+      - run: go test -fuzz FuzzAnswers -fuzztime 30s
 
   rust:
     runs-on: ${{ matrix.os }}
@@ -67,12 +74,14 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
       - run: rustup toolchain install 1.85 --profile minimal
-      - run: cargo +1.85 check
+      - run: cargo +1.85 check --locked
 
   ruby:
     runs-on: ubuntu-latest
@@ -84,6 +93,8 @@ jobs:
         ruby: ["3.3", "3.4"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ matrix.ruby }}
@@ -98,6 +109,8 @@ jobs:
         working-directory: packages/kotlin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -105,4 +118,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           gradle-version: 9.9.3
+      - name: ktlint
+        env:
+          KTLINT: https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint
+          KTLINT_SHA256: a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o ktlint "$KTLINT"
+          echo "$KTLINT_SHA256  ktlint" | sha256sum -c -
+          chmod +x ktlint
+          ./ktlint "src/**/*.kt" "*.kts"
       - run: gradle test
