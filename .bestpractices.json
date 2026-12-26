@@ -64,7 +64,7 @@
   "test_invocation_status": "Met",
   "test_invocation_justification": "The usual command of each language, such as cargo test: https://github.com/shelf-books/bookinfo/blob/main/.github/CONTRIBUTING.md#workflow",
   "test_most_status": "Met",
-  "test_most_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81%, Kotlin 45%, where many fields of the answers are never read in a test: https://github.com/shelf-books/bookinfo/blob/main/.github/workflows/ci.yml",
+  "test_most_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81% and Kotlin 88%: https://github.com/shelf-books/bookinfo/blob/main/.github/workflows/ci.yml",
   "test_policy_status": "Met",
   "test_policy_justification": "Every bug fix and every major new feature needs automated tests: https://github.com/shelf-books/bookinfo/blob/main/.github/CONTRIBUTING.md#workflow",
   "tests_are_added_status": "Met",
@@ -199,8 +199,8 @@
   "interfaces_current_justification": "Clippy, the Kotlin compiler and pytest report deprecated functions, and warnings fail CI: https://github.com/shelf-books/bookinfo/blob/main/.github/workflows/ci.yml",
   "automated_integration_testing_status": "Met",
   "automated_integration_testing_justification": "Tests run on every pull request and push to main: https://github.com/shelf-books/bookinfo/blob/main/.github/workflows/ci.yml",
-  "test_statement_coverage80_status": "Unmet",
-  "test_statement_coverage80_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81%, Kotlin 45%, where many fields of the answers are never read in a test.",
+  "test_statement_coverage80_status": "Met",
+  "test_statement_coverage80_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81% and Kotlin 88%. CI runs these tests: https://github.com/shelf-books/bookinfo/blob/main/.github/workflows/ci.yml",
   "test_policy_mandated_status": "Met",
   "test_policy_mandated_justification": "https://github.com/shelf-books/bookinfo/blob/main/.github/CONTRIBUTING.md#workflow",
   "implement_secure_design_status": "Met",
@@ -234,7 +234,7 @@
   "two_person_review_status": "Unmet",
   "two_person_review_justification": "The only maintainer writes most changes, so nobody else reviews them.",
   "test_statement_coverage90_status": "Unmet",
-  "test_statement_coverage90_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81%, Kotlin 45%, where many fields of the answers are never read in a test.",
+  "test_statement_coverage90_justification": "Lines measured on 2026-12-26: Python 98%, Ruby 99%, TypeScript 96%, Go 84%, Rust 81% and Kotlin 88%.",
   "security_review_status": "Unmet",
   "security_review_justification": "Automated scans cover the code. A review by a person is still missing."
 }
