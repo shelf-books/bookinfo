@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 use bookinfo::{Book, Client, Error, Kind, Options, Sort, SuspectOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;

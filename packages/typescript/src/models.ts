@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 export interface AuthorRef {
   id: number;
   name: string;

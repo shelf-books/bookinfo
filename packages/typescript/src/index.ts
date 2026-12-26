@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 import { BookInfoError } from './error.ts';
 import type {
   Author,

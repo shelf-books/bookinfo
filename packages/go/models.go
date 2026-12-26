@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 package bookinfo
 
 // Present tells whether an image exists. The API only mentions images that do,

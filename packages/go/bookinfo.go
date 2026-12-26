@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 // Package bookinfo is a client for the free book API of shlf.bid: books,
 // authors, series and ISBNs. It needs no API key.
 package bookinfo

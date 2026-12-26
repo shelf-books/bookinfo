@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 require_relative "lib/bookinfo/version"
 
 Gem::Specification.new do |spec|

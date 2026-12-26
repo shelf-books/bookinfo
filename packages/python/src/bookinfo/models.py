@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 from collections.abc import Callable
 from dataclasses import dataclass, fields, is_dataclass
 from functools import cache

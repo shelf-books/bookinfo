@@ -1,3 +1,5 @@
+{# Copyright the bookinfo contributors #}
+{# SPDX-License-Identifier: MIT #}
 {% macro book_card(book) %}
 <li class="card">
   <a href="{{ url_for('book', work_id=book.id, language=book.language) }}">

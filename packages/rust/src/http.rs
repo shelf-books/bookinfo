@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 use crate::{Error, Result};
 use serde::Deserialize;
 use std::{thread::sleep, time::Duration};

@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 use crate::Kind;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

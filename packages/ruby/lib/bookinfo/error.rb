@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 module Bookinfo
   # Raised for every failed request, mostly as one of the errors below.
   class Error < StandardError

@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 import re
 from functools import cache
 from urllib.parse import urlencode

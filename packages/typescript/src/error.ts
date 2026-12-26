@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 export type ErrorCode =
   | 'not_found'
   | 'invalid_parameter'
