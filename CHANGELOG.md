@@ -5,10 +5,17 @@ What changed for users of each package. Every version is also a
 
 ## Next
 
-- Python: connections are closed right after a failed request.
 - Security: there is a
   [security policy](https://github.com/shelf-books/bookinfo/blob/main/.github/SECURITY.md),
   and CodeQL, Semgrep and a fuzz test check every change.
+
+## 2026-12-26
+
+Python 4.0.1, TypeScript 2.0.1
+
+- Python: connections are closed right after a failed request.
+- TypeScript: a `baseUrl` with very many slashes no longer takes long to read. Only one slash
+  at its end is removed.
 
 ## 2026-12-24
 

@@ -34,7 +34,7 @@ from bookinfo.models import (
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-__version__ = "4.0.0"
+__version__ = "4.0.1"
 __all__ = [
     "BookInfo",
     "BookInfoError",
