@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 package bid.shlf.bookinfo
 
 import kotlinx.coroutines.runBlocking
@@ -185,7 +188,8 @@ class ModelsTest {
 
     @Test
     fun `searches find authors, series and suggestions`() = runBlocking {
-        val authorBody = """{"id": 7, "name": "Mara Quill", "work_count": 20, "born": 1920}"""
+        val authorBody = """{"id": 7, "name": "Mara Quill", "work_count": 20,
+            "born": 1920}"""
         val seriesBody = """{"id": 3, "name": "Tides", "language": "en", "volumes": 6}"""
         val suggestionBody = """{"kind": "work", "id": 5, "label": "Glass Tide",
             "language": "en", "author": "Mara Quill", "year": 1965}"""
