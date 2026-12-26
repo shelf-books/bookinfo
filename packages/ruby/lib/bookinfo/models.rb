@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 module Bookinfo
   # Defines an immutable value whose fields are read from a JSON object. A model
   # as default converts a nested object, a model in a list converts each entry,

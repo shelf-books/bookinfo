@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 use crate::http::{self, Attempt, USER_AGENT};
 use crate::{
     Author, AuthorHit, Book, CatalogueTag, Changes, Edition, Error, Facts, IsbnCheck,

@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 use std::{fmt, io};
 
 /// Why a request failed.

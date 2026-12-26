@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 import gzip
 import io
 import json

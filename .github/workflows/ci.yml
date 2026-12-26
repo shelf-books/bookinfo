@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 name: CI
 
 on:
@@ -9,6 +12,19 @@ permissions:
   contents: read
 
 jobs:
+  license:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: License headers
+        run: |
+          for line in "Copyright the bookinfo contributors" "SPDX-License-Identifier: MIT"; do
+            ! git grep -L "$line" -- "*.py" "*.ts" "*.go" "*.rs" "*.rb" "*.kt" "*.kts" \
+              "*.html" "*.yml" "*.gemspec" "*Rakefile" "*Gemfile" | grep . || exit 1
+          done
+
   python:
     runs-on: ubuntu-latest
     defaults:

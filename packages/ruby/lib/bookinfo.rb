@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 require "forwardable"
 require_relative "bookinfo/version"
 require_relative "bookinfo/error"

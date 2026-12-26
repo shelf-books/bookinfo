@@ -1,3 +1,6 @@
+# Copyright the bookinfo contributors
+# SPDX-License-Identifier: MIT
+
 require "minitest/autorun"
 require "socket"
 require "bookinfo"

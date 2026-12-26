@@ -1,3 +1,6 @@
+// Copyright the bookinfo contributors
+// SPDX-License-Identifier: MIT
+
 package bid.shlf.bookinfo
 
 import com.sun.net.httpserver.HttpServer
