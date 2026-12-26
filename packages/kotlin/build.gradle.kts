@@ -20,6 +20,13 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
+// Kotlin's publishing checks bring 1.84, which has known vulnerabilities.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.bouncycastle") useVersion("1.87")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_11
