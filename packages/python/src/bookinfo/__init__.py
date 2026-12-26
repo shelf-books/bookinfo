@@ -223,7 +223,8 @@ def _download(url: str, timeout: float) -> bytes:
         with urlopen(Request(url, headers=HEADERS), timeout=timeout) as response:
             return _body(response)
     except HTTPError as error:
-        raise _http_error(error) from error
+        with error:
+            raise _http_error(error) from error
     except (OSError, EOFError, HTTPException) as error:
         raise NetworkError(0, "network_error", str(error) or repr(error)) from error
 
