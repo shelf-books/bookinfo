@@ -163,7 +163,7 @@ export class BookInfo {
   readonly #fetch: typeof fetch;
 
   constructor(options: ClientOptions = {}) {
-    this.#baseUrl = (options.baseUrl ?? 'https://shlf.bid').replace(/\/+$/, '');
+    this.#baseUrl = (options.baseUrl ?? 'https://shlf.bid').replace(/\/$/, '');
     this.#timeout = options.timeout ?? 10_000;
     this.#retries = options.retries ?? 2;
     this.#fetch = options.fetch ?? ((...request) => fetch(...request));
