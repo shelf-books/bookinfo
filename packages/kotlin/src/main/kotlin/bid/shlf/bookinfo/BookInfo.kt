@@ -5,27 +5,21 @@ package bid.shlf.bookinfo
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import java.io.IOException
 import java.net.SocketException
 import java.net.URLEncoder
-import kotlin.coroutines.resumeWithException
 import kotlin.time.Duration.Companion.seconds
 
-private const val VERSION = "2.0.0"
+private const val VERSION = "3.0.0"
 private const val MAX_RETRY_SECONDS = 30L
 private val RETRY_STATUSES = setOf(429, 502, 503, 504)
+private val HEADERS =
+    mapOf("User-Agent" to "bookinfo-kotlin/$VERSION", "Accept" to "application/json")
 
 @OptIn(ExperimentalSerializationApi::class)
 private val json = Json {
@@ -53,7 +47,7 @@ enum class Sort { POPULAR, YEAR, NEWEST, TITLE, RATING, RANDOM }
 /**
  * Client for the free book API of shlf.bid. It needs no API key.
  *
- * Every request goes through [client], with its interceptors, timeouts and cache.
+ * Every request goes through [http], by default the client that Java and Android bring.
  *
  * Every call throws a [BookInfoException] when it fails and is safe on the main thread.
  * Rate limits, outages and lost connections are tried again [retries] times.
@@ -62,7 +56,7 @@ enum class Sort { POPULAR, YEAR, NEWEST, TITLE, RATING, RANDOM }
  * replaces `page`.
  */
 class BookInfo(
-    private val client: OkHttpClient = OkHttpClient(),
+    private val http: Http = JavaHttp,
     baseUrl: String = "https://shlf.bid",
     private val retries: Int = 2,
 ) {
@@ -152,8 +146,7 @@ class BookInfo(
             ?: throw BookInfoException(404, "not_found", "No book matches")
 
     /** The book behind an ISBN-10 or ISBN-13, dashes allowed. */
-    suspend fun isbn(isbn: String): Book =
-        get<IsbnMatch>("/isbn/${encodeSegment(isbn)}").book
+    suspend fun isbn(isbn: String): Book = get<IsbnMatch>("/isbn/${encode(isbn)}").book
 
     /** Up to 100 books by ISBN-13, without unknown and invalid ISBNs. */
     suspend fun isbns(isbns: List<String>): Map<String, Book> =
@@ -313,7 +306,7 @@ class BookInfo(
         path: String,
         vararg parameters: Pair<String, Any?>,
     ): Answer = withContext(Dispatchers.Default) {
-        val body = download(requestFor(path, parameters))
+        val body = download(urlFor(path, parameters))
 
         try {
             json.decodeFromString<Answer>(body)
@@ -322,33 +315,41 @@ class BookInfo(
         }
     }
 
-    private fun requestFor(
-        path: String,
-        parameters: Array<out Pair<String, Any?>>,
-    ): Request {
-        val url = "$baseUrl/api/v1$path".toHttpUrl().newBuilder()
-        parameters.forEach { (name, value) ->
-            if (value != null) url.addQueryParameter(name, value.toString())
-        }
-
-        return Request.Builder()
-            .url(url.build())
-            .header("User-Agent", "bookinfo-kotlin/$VERSION")
-            .header("Accept", "application/json")
-            .build()
+    private fun urlFor(path: String, parameters: Array<out Pair<String, Any?>>): String {
+        val query = parameters.filter { (_, value) -> value != null }
+            .joinToString("&") { (name, value) -> "$name=${encode("$value")}" }
+        return "$baseUrl/api/v1$path" + if (query.isEmpty()) "" else "?$query"
     }
 
-    private suspend fun download(request: Request): String {
+    private suspend fun download(url: String): String {
         repeat(retries) { attempt ->
             try {
-                return client.newCall(request).download()
+                return ask(url)
             } catch (error: BookInfoException) {
                 if (!error.isTemporary) throw error
                 val pause = error.retryAfterSeconds ?: (1L shl attempt)
                 delay(pause.coerceIn(0, MAX_RETRY_SECONDS).seconds)
             }
         }
-        return client.newCall(request).download()
+        return ask(url)
+    }
+
+    private suspend fun ask(url: String): String {
+        val answer = try {
+            http.get(url, HEADERS)
+        } catch (cause: IOException) {
+            throw BookInfoException(0, "network_error", "$cause", cause = cause)
+        }
+        if (answer.status in 200..299) return answer.body
+
+        val failure = try {
+            json.decodeFromString<FailedAnswer>(answer.body).error
+        } catch (_: SerializationException) {
+            Failure()
+        }
+        val message = failure.message ?: "HTTP ${answer.status}"
+        val code = failure.code ?: "http_error"
+        throw BookInfoException(answer.status, code, message, answer.retryAfterSeconds)
     }
 }
 
@@ -365,37 +366,5 @@ private val Kind.parameter get() = name.lowercase()
 private val BookInfoException.isTemporary
     get() = status in RETRY_STATUSES || cause is SocketException
 
-private fun encodeSegment(text: String): String =
+private fun encode(text: String): String =
     URLEncoder.encode(text, "UTF-8").replace("+", "%20")
-
-private suspend fun Call.download() = suspendCancellableCoroutine { continuation ->
-    continuation.invokeOnCancellation { cancel() }
-    enqueue(object : Callback {
-        override fun onFailure(call: Call, e: IOException) =
-            continuation.resumeWithException(networkError(e))
-
-        override fun onResponse(call: Call, response: Response) =
-            continuation.resumeWith(runCatching { response.use { it.text() } })
-    })
-}
-
-private fun Response.text(): String {
-    val text = try {
-        body.string()
-    } catch (cause: IOException) {
-        throw networkError(cause)
-    }
-    if (isSuccessful) return text
-
-    val failure = try {
-        json.decodeFromString<FailedAnswer>(text).error
-    } catch (_: SerializationException) {
-        Failure()
-    }
-    val message = failure.message ?: "HTTP $code"
-    val retryAfter = header("Retry-After")?.toLongOrNull()
-    throw BookInfoException(code, failure.code ?: "http_error", message, retryAfter)
-}
-
-private fun networkError(cause: IOException) =
-    BookInfoException(0, "network_error", "$cause", cause = cause)

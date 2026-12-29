@@ -5,15 +5,13 @@ package bid.shlf.bookinfo
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -35,7 +33,7 @@ class BookInfoTest {
 
     private fun serve(
         vararg replies: Pair<Int, String>,
-        http: OkHttpClient = OkHttpClient(),
+        http: Http = JavaHttp,
     ): BookInfo {
         server.createContext("/") { exchange ->
             val (status, body) = replies[paths.size.coerceAtMost(replies.lastIndex)]
@@ -48,9 +46,6 @@ class BookInfoTest {
         server.start()
         return BookInfo(http, address)
     }
-
-    private fun clientWith(interceptor: Interceptor) =
-        OkHttpClient.Builder().addInterceptor(interceptor).build()
 
     @AfterTest
     fun stop() = server.stop(0)
@@ -159,9 +154,9 @@ class BookInfoTest {
     @Test
     fun `lost connections are retried`() = runBlocking {
         var attempts = 0
-        val http = clientWith { chain ->
+        val http = Http { url, headers ->
             attempts++
-            chain.proceed(chain.request())
+            JavaHttp.get(url, headers)
         }
         val client = BookInfo(http, "http://127.0.0.1:1", retries = 1)
 
@@ -175,7 +170,7 @@ class BookInfoTest {
     fun `failures of the own client are reported at once`() = runBlocking {
         val offline = IOException("offline")
         var attempts = 0
-        val http = clientWith {
+        val http = Http { _, _ ->
             attempts++
             throw offline
         }
@@ -196,40 +191,49 @@ class BookInfoTest {
             exchange.sendResponseHeaders(404, -1)
         }
         server.start()
-        val http = clientWith { chain ->
-            val request = chain.request().newBuilder().header("User-Agent", "App")
-            chain.proceed(request.build())
+        val http = Http { url, headers ->
+            JavaHttp.get(url, headers + ("User-Agent" to "App"))
         }
 
         listOf(BookInfo(http, address), BookInfo(baseUrl = address)).forEach { client ->
             assertFailsWith<BookInfoException> { client.languages() }
         }
 
-        assertEquals(listOf("App", "bookinfo-kotlin/2.0.0"), agents)
+        assertEquals(listOf("App", "bookinfo-kotlin/3.0.0"), agents)
     }
 
     @Test
     fun `cancelling stops the call before and while it is answered`() = runBlocking {
-        val http = OkHttpClient()
+        val asked = CountDownLatch(2)
         val stop = CountDownLatch(1)
+        val closed = CountDownLatch(1)
         server.executor = Executors.newCachedThreadPool()
-        server.createContext("/api/v1/languages") { stop.await() }
-        server.createContext("/api/v1/search") { exchange ->
-            exchange.sendResponseHeaders(200, 100)
-            exchange.responseBody.write('{'.code)
-            exchange.responseBody.flush()
+        server.createContext("/api/v1/languages") {
+            asked.countDown()
             stop.await()
         }
+        server.createContext("/api/v1/search") { exchange ->
+            exchange.sendResponseHeaders(200, 0)
+            asked.countDown()
+            val failure = runCatching {
+                while (stop.count > 0) {
+                    exchange.responseBody.write(ByteArray(1024) { ' '.code.toByte() })
+                    exchange.responseBody.flush()
+                    Thread.sleep(5)
+                }
+            }
+            if (failure.isFailure) closed.countDown()
+        }
         server.start()
-        val client = BookInfo(http, address)
+        val client = BookInfo(baseUrl = address)
 
         val calls = listOf<suspend () -> Any>({ client.languages() }, { client.random() })
         calls.forEach { call ->
             assertFailsWith<TimeoutCancellationException> { withTimeout(500) { call() } }
-            withTimeout(2_000) {
-                while (http.dispatcher.runningCallsCount() > 0) delay(10)
-            }
         }
+
+        assertTrue(asked.await(2, TimeUnit.SECONDS))
+        assertTrue(closed.await(5, TimeUnit.SECONDS))
         stop.countDown()
     }
 
