@@ -28,7 +28,7 @@ Wrong book data is not a security problem: [correct it](https://shlf.bid/edit) i
   platform allows one.
 - Requests go to `https://shlf.bid` with TLS, unless you choose another address.
 - The Python, TypeScript, Go and Ruby clients have no dependencies. Rust uses `ureq` and
-  `serde`, Kotlin uses OkHttp and the libraries of Kotlin.
+  `serde`, Kotlin only the libraries of Kotlin.
 
 The clients do not check what the texts mean: escape titles and descriptions before you show
 them on a page, like any text from elsewhere.

@@ -5,7 +5,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key.
 
 ```kotlin
 dependencies {
-    implementation("bid.shlf:bookinfo:2.0.0")
+    implementation("bid.shlf:bookinfo:3.0.0")
 }
 ```
 
@@ -25,24 +25,24 @@ suspend fun main() {
 ```
 
 It runs on Java 11 and Android 8 or newer, and needs the `INTERNET` permission on Android.
-It builds on OkHttp, `kotlinx-coroutines-core` and `kotlinx-serialization-json`.
+It builds only on `kotlinx-coroutines-core` and `kotlinx-serialization-json`.
 
-## Your own OkHttpClient
+Calls are safe on the main thread, and cancelling the coroutine cancels the request.
+
+## Your own HTTP client
+
+Requests use the client that Java and Android bring. Pass a function to use the one of your
+app, with its timeouts, cache and proxy, here OkHttp:
 
 ```kotlin
-val http = OkHttpClient.Builder()
-    .callTimeout(30.seconds)
-    .addInterceptor { chain ->
-        val request = chain.request().newBuilder().header("User-Agent", "MyApp/1.0")
-        chain.proceed(request.build())
+val client = BookInfo({ url, headers ->
+    val request = Request.Builder().url(url).headers(headers.toHeaders()).build()
+    http.newCall(request).executeAsync().use { response ->
+        val retryAfter = response.header("Retry-After")?.toLongOrNull()
+        Answer(response.code, response.body.string(), retryAfter)
     }
-    .build()
-
-val client = BookInfo(http)
+})
 ```
-
-Every request goes through it, with its interceptors, timeouts, cache and proxy. Calls are
-safe on the main thread, and cancelling the coroutine cancels the request.
 
 ## Calls
 
@@ -96,9 +96,14 @@ try {
 ```
 
 The status is 0 when no answer arrived, and `cause` is then the original `IOException`,
-also one thrown by your interceptor. Rate limits, outages and lost connections are retried
+also one thrown by your own client. Rate limits, outages and lost connections are retried
 twice, `BookInfo(retries = 5)` changes that. Other failures, like timeouts, are reported
 at once.
+
+## Upgrading from 2
+
+`BookInfo` takes a function instead of an `OkHttpClient`, see
+[Your own HTTP client](#your-own-http-client). Without one, nothing changes.
 
 ## Upgrading from 1
 

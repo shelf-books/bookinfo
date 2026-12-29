@@ -4,10 +4,6 @@
 package bid.shlf.bookinfo
 
 import kotlinx.coroutines.runBlocking
-import okhttp3.OkHttpClient
-import okhttp3.Protocol
-import okhttp3.Response
-import okhttp3.ResponseBody.Companion.toResponseBody
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -19,18 +15,7 @@ private const val BOOK_FIELDS =
         "stats": {"readers": 40, "ratings": 9, "rating": 4.5, "editions": 3}"""
 
 class ModelsTest {
-    private fun answering(body: String): BookInfo {
-        val http = OkHttpClient.Builder().addInterceptor { chain ->
-            Response.Builder()
-                .request(chain.request())
-                .protocol(Protocol.HTTP_1_1)
-                .code(200)
-                .message("OK")
-                .body(body.toResponseBody())
-                .build()
-        }
-        return BookInfo(http.build())
-    }
+    private fun answering(body: String) = BookInfo({ _, _ -> Answer(200, body) })
 
     private fun assertIsGlassTide(book: BookEntry) = with(book) {
         assertEquals(listOf(5, "en", "Glass Tide"), listOf(id, language, title))

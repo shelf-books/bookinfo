@@ -10,14 +10,13 @@ plugins {
 }
 
 group = "bid.shlf"
-version = "2.0.0"
+version = "3.0.0"
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    api("com.squareup.okhttp3:okhttp:5.5.1")
     api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     testImplementation(kotlin("test"))

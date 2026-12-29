@@ -9,6 +9,14 @@ What changed for users of each package. Every version is also a
   [security policy](https://github.com/shelf-books/bookinfo/blob/main/.github/SECURITY.md),
   and CodeQL, Semgrep and a fuzz test check every change.
 
+## 2026-12-29
+
+Kotlin 3.0.0
+
+- OkHttp is gone. Requests use the client that Java and Android bring, which makes apps
+  without OkHttp smaller.
+- Breaking: `BookInfo` takes a function that sends the requests instead of an `OkHttpClient`.
+
 ## 2026-12-26
 
 Python 4.0.1, TypeScript 2.0.1
