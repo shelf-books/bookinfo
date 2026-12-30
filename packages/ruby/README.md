@@ -14,6 +14,7 @@ book = Bookinfo.isbn("978-0-7475-3269-9")
 book.title # => "Harry Potter and the Philosopher's Stone"
 book.stats&.rating # => 4.2
 Bookinfo.cover_url(book, width: 640) # nil for a book without a cover
+Bookinfo.isbn_cover_url("9780747532699") # redirects to the cover, 404 without one
 
 Bookinfo.search("dune", tag: "science-fiction", year_to: 1970, limit: 5).each do |book|
   puts "#{book.year} #{book.title}"

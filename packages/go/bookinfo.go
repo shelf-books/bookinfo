@@ -20,7 +20,7 @@ import (
 
 const (
 	defaultBaseURL = "https://shlf.bid"
-	userAgent      = "bookinfo-go/1.2.0"
+	userAgent      = "bookinfo-go/1.3.0"
 )
 
 // Client calls the API. Use [New] to create one. It is safe for concurrent use.
@@ -286,6 +286,12 @@ func (c *Client) CoverURL(book Book, width int) string {
 		return ""
 	}
 	return fmt.Sprintf("%s/book/%d/%s/%d.avif", c.BaseURL, book.ID, book.Language, width)
+}
+
+// ISBNCoverURL returns an address that redirects to the AVIF cover 160, 320 or 640
+// pixels wide of the book with an ISBN, or answers 404 without one.
+func (c *Client) ISBNCoverURL(isbn string, width int) string {
+	return fmt.Sprintf("%s/api/v1/isbn/%s/cover?width=%d", c.BaseURL, url.PathEscape(isbn), width)
 }
 
 // PhotoURL returns the address of the AVIF photo 96 or 192 pixels wide of an

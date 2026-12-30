@@ -99,6 +99,8 @@ class TestBookinfo < Minitest::Test
     book = client.isbn("0441172717")
     assert_match %r{\Ahttp://127.+/book/5/en/640\.avif\z}, client.cover_url(book, width: 640)
     assert_nil client.cover_url(book.with(cover: false))
+    cover = client.isbn_cover_url("0-441/1", width: 640)
+    assert cover.end_with?("/api/v1/isbn/0-441%2F1/cover?width=640")
   end
 
   def test_isbns_are_checked_and_converted

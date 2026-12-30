@@ -15,7 +15,7 @@ import java.net.SocketException
 import java.net.URLEncoder
 import kotlin.time.Duration.Companion.seconds
 
-private const val VERSION = "3.0.0"
+private const val VERSION = "3.1.0"
 private const val MAX_RETRY_SECONDS = 30L
 private val RETRY_STATUSES = setOf(429, 502, 503, 504)
 private val HEADERS =
@@ -287,6 +287,10 @@ class BookInfo(
     /** An AVIF image 160, 320 or 640 pixels wide, null for a book without a cover. */
     fun coverUrl(book: BookEntry, width: Int = 320): String? =
         if (book.cover) "${bookUrl(book)}/$width.avif" else null
+
+    /** Redirects to the cover of the book with an ISBN, 404 without one. */
+    fun isbnCoverUrl(isbn: String, width: Int = 320): String =
+        "$baseUrl/api/v1/isbn/${encode(isbn)}/cover?width=$width"
 
     /** An AVIF image 96 or 192 pixels wide, null for an author without a photo. */
     fun photoUrl(author: AuthorEntry, width: Int = 192): String? =

@@ -120,6 +120,11 @@ module Bookinfo
       "#{@base_url}/book/#{book.id}/#{book.language}/#{width}.avif" if book.cover
     end
 
+    # Address that redirects to the cover of the book with an ISBN, 404 without one.
+    def isbn_cover_url(isbn, width: 320)
+      "#{@base_url}/api/v1/isbn/#{escape(isbn)}/cover?width=#{width}"
+    end
+
     # Address of the AVIF photo in a width of 96 or 192, nil without one.
     def photo_url(author, width: 192)
       "#{@base_url}/author/#{author.id}/#{width}.avif" if author.photo

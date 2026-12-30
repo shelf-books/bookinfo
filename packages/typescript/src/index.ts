@@ -320,6 +320,12 @@ export class BookInfo {
     return `${this.#baseUrl}/book/${book.id}/${book.language}/${width}.avif`;
   }
 
+  /** Redirects to the cover of the book with an ISBN, 404 without one. */
+  isbnCoverUrl(isbn: string, width: 160 | 320 | 640 = 320): string {
+    const path = `/api/v1/isbn/${encodeURIComponent(isbn)}/cover?width=${width}`;
+    return this.#baseUrl + path;
+  }
+
   photoUrl(author: Author | AuthorHit, width: 96 | 192 = 192): string | undefined {
     return author.photo
       ? `${this.#baseUrl}/author/${author.id}/${width}.avif`

@@ -5,7 +5,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key.
 
 ```kotlin
 dependencies {
-    implementation("bid.shlf:bookinfo:3.0.0")
+    implementation("bid.shlf:bookinfo:3.1.0")
 }
 ```
 
@@ -79,6 +79,7 @@ client.findFacts("wikidata", Kind.AUTHOR, "Q34660") // entries behind a site's o
 client.suspects(check = "birth_dates") // entries whose facts look wrong
 
 client.bookUrl(book) // pages on shlf.bid, also authorUrl and seriesUrl
+client.isbnCoverUrl("9780747532699") // redirects to the cover, 404 without one
 ```
 
 `limit` is up to 250 books per `page`. `cursor`, the number of books to skip, replaces `page`
