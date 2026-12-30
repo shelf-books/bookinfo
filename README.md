@@ -42,6 +42,9 @@ Every client has the same calls, named the way its language does it:
 | `book_url`, `author_url`, `series_url` | Addresses of pages on [shlf.bid](https://shlf.bid) |
 | `cover_url`, `photo_url` | Addresses of cover and author images (AVIF) |
 
+For a cover by ISBN no client is needed: `https://shlf.bid/api/v1/isbn/9780747532699/cover`
+redirects to the image, with `?width=` 160, 320 or 640.
+
 They retry rate limits and outages, and report failures with a status, a code and a
 message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api),
 [reference](https://shlf.bid/docs).

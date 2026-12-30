@@ -1409,6 +1409,60 @@
           }
         },
         {
+          "id": "d64aacc7-e3ce-41ab-b3bb-9e96a4bcfec7",
+          "name": "Cover by ISBN",
+          "request": {
+            "name": "Cover by ISBN",
+            "description": {
+              "content": "Redirects to the cover of the book an ISBN-10 or ISBN-13 belongs to, so it works as the `src` of an image. It is the cover the catalogue shows for the book, not always that of this very edition.",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "isbn",
+                ":isbn",
+                "cover"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": true,
+                  "description": {
+                    "content": "Width to ask for, 160, 320 or 640. The image can be a few pixels wider or narrower",
+                    "type": "text/plain"
+                  },
+                  "key": "width",
+                  "value": "320"
+                }
+              ],
+              "variable": [
+                {
+                  "type": "any",
+                  "value": "9780747532699",
+                  "key": "isbn",
+                  "disabled": false,
+                  "description": {
+                    "content": "(Required) ISBN-10 or ISBN-13, hyphens allowed",
+                    "type": "text/plain"
+                  }
+                }
+              ]
+            },
+            "method": "GET",
+            "body": {},
+            "auth": null
+          },
+          "response": [],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
           "id": "ad3e2295-a09b-4239-ae9b-be93f5074227",
           "name": "Author photo, square",
           "request": {
