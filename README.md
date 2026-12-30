@@ -12,7 +12,7 @@ editions, descriptions, ratings, covers and similar books. Free, no API key, no 
 | Go | `go get github.com/shelf-books/bookinfo/packages/go` | [packages/go](packages/go) |
 | Rust | `cargo add bookinfo` | [packages/rust](packages/rust) |
 | Ruby | `gem install bookinfo` | [packages/ruby](packages/ruby) |
-| Kotlin, Android | `implementation("bid.shlf:bookinfo:3.0.0")` | [packages/kotlin](packages/kotlin) |
+| Kotlin, Android | `implementation("bid.shlf:bookinfo:3.1.0")` | [packages/kotlin](packages/kotlin) |
 
 ```python
 import bookinfo
@@ -41,9 +41,7 @@ Every client has the same calls, named the way its language does it:
 | `facts`, `find_facts`, `suspects` | What book websites state, and where it looks wrong |
 | `book_url`, `author_url`, `series_url` | Addresses of pages on [shlf.bid](https://shlf.bid) |
 | `cover_url`, `photo_url` | Addresses of cover and author images (AVIF) |
-
-For a cover by ISBN no client is needed: `https://shlf.bid/api/v1/isbn/9780747532699/cover`
-redirects to the image, with `?width=` 160, 320 or 640.
+| `isbn_cover_url` | Address that redirects to the cover of the book with an ISBN |
 
 They retry rate limits and outages, and report failures with a status, a code and a
 message. The API works without a client too: [shlf.bid/api](https://shlf.bid/api),

@@ -102,6 +102,10 @@ class BookInfoTest {
         assertEquals("https://shlf.bid/book/5/en", client.bookUrl(book))
         assertEquals("https://shlf.bid/book/5/en/640.avif", client.coverUrl(book, 640))
         assertNull(client.coverUrl(book.copy(cover = false)))
+        assertEquals(
+            "https://shlf.bid/api/v1/isbn/0-441%2F1/cover?width=640",
+            client.isbnCoverUrl("0-441/1", 640),
+        )
         assertEquals("https://shlf.bid/author/7/de", client.authorUrl(7, "de"))
         assertEquals("https://shlf.bid/series/5/en", client.seriesUrl(5))
         assertNull(client.photoUrl(AuthorHit(7, "Mara Quill", 20)))
@@ -199,7 +203,7 @@ class BookInfoTest {
             assertFailsWith<BookInfoException> { client.languages() }
         }
 
-        assertEquals(listOf("App", "bookinfo-kotlin/3.0.0"), agents)
+        assertEquals(listOf("App", "bookinfo-kotlin/3.1.0"), agents)
     }
 
     @Test

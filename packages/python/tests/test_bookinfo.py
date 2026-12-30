@@ -284,6 +284,8 @@ def test_image_links_follow_the_base_url():
 
     assert client.cover_url(book, 640) == "http://localhost:8080/book/5/en/640.avif"
     assert client.photo_url(author) == "http://localhost:8080/author/7/192.avif"
+    by_isbn = "http://localhost:8080/api/v1/isbn/0-441%2F1/cover?width=640"
+    assert client.isbn_cover_url("0-441/1", 640) == by_isbn
     assert bookinfo.cover_url(converter(Book)(work_json(5))) is None
 
 

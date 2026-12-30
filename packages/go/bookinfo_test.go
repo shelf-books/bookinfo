@@ -115,6 +115,10 @@ func TestListsAndLookupsReturnTheirBooks(t *testing.T) {
 	if cover := client.CoverURL(Book{ID: 5}, 640); cover != "" {
 		t.Errorf("got %s for a book without a cover", cover)
 	}
+	want := client.BaseURL + "/api/v1/isbn/0-441%2F1/cover?width=640"
+	if cover := client.ISBNCoverURL("0-441/1", 640); cover != want {
+		t.Errorf("got %s", cover)
+	}
 }
 
 func TestISBNsAreCheckedAndConverted(t *testing.T) {

@@ -3,8 +3,12 @@
 What changed for users of each package. Every version is also a
 [release](https://github.com/shelf-books/bookinfo/releases) with its own notes.
 
-## Next
+## 2026-12-30
 
+Python 4.1.0, TypeScript 2.1.0, Go 1.3.0, Rust 3.1.0, Ruby 2.1.0, Kotlin 3.1.0
+
+- New: `isbn_cover_url` gives an address that redirects to the cover of the book with an ISBN,
+  without looking up the book first.
 - Security: there is a
   [security policy](https://github.com/shelf-books/bookinfo/blob/main/.github/SECURITY.md),
   and CodeQL, Semgrep and a fuzz test check every change.

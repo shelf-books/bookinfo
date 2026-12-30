@@ -37,7 +37,7 @@ from bookinfo.models import (
 if TYPE_CHECKING:
     from typing_extensions import Unpack
 
-__version__ = "4.0.1"
+__version__ = "4.1.0"
 __all__ = [
     "BookInfo",
     "BookInfoError",
@@ -61,6 +61,7 @@ __all__ = [
     "find_facts",
     "find_works",
     "isbn",
+    "isbn_cover_url",
     "isbns",
     "languages",
     "photo_url",
@@ -374,6 +375,9 @@ class BookInfo:
             return None
         return f"{self.base_url}/book/{book.id}/{book.language}/{width}.avif"
 
+    def isbn_cover_url(self, isbn: str, width: Literal[160, 320, 640] = 320) -> str:
+        return f"{self.base_url}/api/v1/isbn/{quote(isbn, safe='')}/cover?width={width}"
+
     def photo_url(
         self, author: Author | AuthorHit, width: Literal[96, 192] = 192
     ) -> str | None:
@@ -414,4 +418,5 @@ book_url = default_client.book_url
 author_url = default_client.author_url
 series_url = default_client.series_url
 cover_url = default_client.cover_url
+isbn_cover_url = default_client.isbn_cover_url
 photo_url = default_client.photo_url

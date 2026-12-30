@@ -15,6 +15,7 @@ const book = await bookinfo.isbn('978-0-7475-3269-9');
 book.title; // "Harry Potter and the Philosopher's Stone"
 book.stats?.rating; // 4.2
 bookinfo.coverUrl(book, 640); // undefined for a book without a cover
+bookinfo.isbnCoverUrl('9780747532699'); // redirects to the cover, 404 without one
 
 for (const { year, title } of await bookinfo.search('dune', { yearTo: 1970, limit: 5 })) {
   console.log(year, title);

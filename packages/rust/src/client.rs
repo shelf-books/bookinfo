@@ -300,6 +300,13 @@ impl Client {
         book.cover.then(|| self.address(&path))
     }
 
+    /// An address that redirects to the AVIF cover 160, 320 or 640 pixels wide of the
+    /// book with an ISBN, or answers 404 without one.
+    pub fn isbn_cover_url(&self, isbn: &str, width: u32) -> String {
+        let isbn = segment(isbn);
+        self.address(&format!("api/v1/isbn/{isbn}/cover?width={width}"))
+    }
+
     /// The address of an AVIF photo 96 or 192 pixels wide, for authors whose
     /// `photo` is true.
     pub fn photo_url(&self, author_id: u32, width: u32) -> String {

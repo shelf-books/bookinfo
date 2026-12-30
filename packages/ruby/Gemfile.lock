@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    bookinfo (2.0.0)
+    bookinfo (2.1.0)
 
 GEM
   remote: https://rubygems.org/
@@ -87,7 +87,7 @@ DEPENDENCIES
 
 CHECKSUMS
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
-  bookinfo (2.0.0)
+  bookinfo (2.1.0)
   bundler (4.1.4) sha256=06422046a19bb67b046795d744a662f01d03a7c5e8ef44afbc3431f31c8dee2f
   drb (2.3.2) sha256=14c535ddc25c0a3eebace5b61d30697bd55762d6accf53fa95bca18109e318ef
   json (3.3.2) sha256=c0bb984ea82012f44b89384d10769b0898030c1068acc5f1cd1b4f2d7ff17759

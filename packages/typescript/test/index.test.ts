@@ -176,6 +176,10 @@ test('image urls follow the base url', () => {
     books.coverUrl({ ...book, cover: true }, 640),
     'http://localhost:8080/book/5/en/640.avif',
   );
+  assert.equal(
+    books.isbnCoverUrl('0-441/1', 640),
+    'http://localhost:8080/api/v1/isbn/0-441%2F1/cover?width=640',
+  );
 });
 
 test('page urls name their language', () => {

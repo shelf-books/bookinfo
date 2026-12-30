@@ -105,6 +105,7 @@ bookinfo.author_url(author, "de")
 bookinfo.series_url(series)
 
 bookinfo.cover_url(book, width=640)  # 160, 320 or 640, None without a cover
+bookinfo.isbn_cover_url("9780747532699")  # redirects to the cover, 404 without one
 bookinfo.photo_url(author)  # 96 or 192, None without a photo
 ```
 

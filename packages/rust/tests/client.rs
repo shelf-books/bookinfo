@@ -159,6 +159,11 @@ fn lists_and_lookups_return_their_books() {
             .ends_with("/book/5/en/640.avif")
     );
     assert_eq!(client.cover_url(&bookinfo::Book::default(), 640), None);
+    assert!(
+        client
+            .isbn_cover_url("0-441/1", 640)
+            .ends_with("/api/v1/isbn/0-441%2F1/cover?width=640")
+    );
 }
 
 #[test]
