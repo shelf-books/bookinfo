@@ -73,6 +73,8 @@ Found a bug or have an idea? [Open an issue](https://github.com/shelf-books/book
 and [SECURITY.md](.github/SECURITY.md) how to report a vulnerability privately. What changed
 in each version is in the [changelog](CHANGELOG.md).
 
+The code is mirrored daily on [Codeberg](https://codeberg.org/shelf-books/bookinfo).
+
 ## License
 
 [MIT](LICENSE)
