@@ -255,7 +255,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Instead of `ids`: the works a record of another site belongs to, as `source:id`. Every `ol` (Open Library) id works, others like `wikidata` or `goodreads` if the site was crawled. 404 if there is none",
+                    "content": "Instead of `ids`: the works a record of another site belongs to, as `source:id`. `ol` (Open Library) finds every work the catalogue has, also by ids Open Library merged; many there are too little known to be listed. Others like `wikidata` or `goodreads` work if the site was crawled. 404 if there is none",
                     "type": "text/plain"
                   },
                   "key": "record",
@@ -582,7 +582,7 @@
                 {
                   "disabled": true,
                   "description": {
-                    "content": "Instead of `ids`: the authors a record of another site belongs to, as `source:id`. Every `ol` (Open Library) id works, others like `wikidata` or `goodreads` if the site was crawled. 404 if there is none",
+                    "content": "Instead of `ids`: the authors a record of another site belongs to, as `source:id`. `ol` (Open Library) finds every author the catalogue has, also by ids Open Library merged; many there are too little known to be listed. Others like `wikidata` or `goodreads` work if the site was crawled. 404 if there is none",
                     "type": "text/plain"
                   },
                   "key": "record",
